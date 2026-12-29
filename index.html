@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="sv">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><title>Stadskörning · Stockholm</title><link rel="icon" href="data:,"></head>
+<body>
+<canvas id="view"></canvas>
+<div id="load"><div></div>Laddar Stockholm…</div>
+<main id="hud" hidden>
+<header>
+ <button id="location" class="glass" aria-label="Välj startplats"><span class="pin" data-icon="pin"></span><span class="address"><strong id="street"></strong><small id="district"></small></span><i data-icon="down"></i></button>
+ <button class="glass" id="session" title="Körpass och anmärkningar"><i class="live"></i><b id="timer">00:00</b><em></em><i data-icon="flag"></i><b id="count">0</b><span>anmärkningar</span></button>
+ <nav><button id="audio" class="glass" aria-label="Slå på ljud" data-icon="muted"></button><button id="camera" class="glass" aria-label="Byt kameravy" data-icon="camera"></button><button id="settings" class="glass" aria-label="Inställningar och hjälp" data-icon="settings"></button><button id="pause" aria-label="Pausa" data-icon="pause"></button></nav>
+</header>
+<section id="toast" hidden></section>
+<button id="map" aria-label="Öppna karta"><canvas id="mini" width="550" height="410"></canvas><i data-icon="expand"></i><b>N</b></button>
+<div id="speed" class="glass">
+ <canvas width="460" height="460" id="dial"></canvas>
+ <div id="number">0</div><small>km/h</small><span id="gear">D</span>
+ <div id="limit">40</div>
+ <i id="leftLight" data-icon="arrow"></i><i id="rightLight" data-icon="arrow"></i>
+</div>
+<button id="help" class="glass" title="Visa alla kontroller">
+ <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Kör</span>
+ <em></em><span><kbd>Q</kbd><kbd>E</kbd> Blinkers</span>
+ <em></em><span><kbd>Space</kbd> Bromsa</span>
+ <em></em><span><kbd>R</kbd> Återställ</span>
+</button>
+<div id="touch">
+ <div><button data-key="KeyQ">Q</button><button data-key="KeyE">E</button><button id="restore" data-icon="reset"></button></div>
+ <div><button data-key="ArrowLeft" data-icon="arrow"></button><button data-key="ArrowRight" data-icon="arrow"></button><button data-key="Space">Broms</button><button data-key="ArrowDown" data-icon="arrow"></button><button data-key="ArrowUp" data-icon="arrow"></button></div>
+</div>
+<div id="credit">© OpenStreetMap-bidragsgivare</div>
+</main>
+<dialog id="modal"><article><div class="top"><h2></h2><button id="close" aria-label="Stäng" data-icon="close"></button></div><div id="content"></div></article></dialog>
+<script type="module" src="/main.js"></script>
+</body></html>

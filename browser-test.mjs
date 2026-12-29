@@ -1,0 +1,17 @@
+import {chromium} from 'playwright'
+import fs from 'fs'
+const b=await chromium.launch({executablePath:process.env.CHROMIUM || undefined, args:['--enable-unsafe-swiftshader']})
+let page=await b.newPage({viewport:{width:1280,height:800},offline:true})
+page.on('pageerror',console.log); page.on('console',m=>console.log(m.text().slice(0,120)));page.on('request',r=>console.log(r.url().slice(0,70)))
+await page.setContent(fs.readFileSync('dist/Stockholm.html','utf8'))
+await page.locator('#hud').waitFor()
+console.log('offline ready')
+await page.keyboard.press('c')
+await page.waitForTimeout(1000)
+await page.keyboard.down('w')
+await page.waitForFunction(()=>Number(document.querySelector('#count').textContent)>0,null,{timeout:60000})
+await page.keyboard.up('w')
+await page.keyboard.press('p')
+await page.waitForSelector('dialog[open]')
+await page.getByText("Missad väjningsplikt",{exact:true}).last().waitFor()
+await b.close()

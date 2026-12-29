@@ -1,0 +1,164 @@
+import '@fontsource-variable/inter'
+import './style.css'
+import {prepare,starts,district,near,round,abs,min,max,hypot} from './city.js'
+import {createWorld} from './world.js'
+import {createDrive,findStart} from './drive.js'
+import {map,dial} from './hud.js'
+import {icon} from './icons.js'
+const $=s=>document.getElementById(s)
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')
+const modal=$('modal'),content=$('content')
+let city,world,drive,g
+try{
+ city=prepare(window.STOCKHOLM_DATA || await (await fetch('/city.json')).json())
+ world=createWorld(city,$('view'))
+ drive=createDrive(city,e=>{toast(e.title,e.detail,e.advice?'book':'warn',!e.advice);tone(e.advice?540:325)})
+ g=drive.g;drive.teleport(findStart(city,starts[6]))
+}catch(e){
+ $('load').textContent='Kunde inte starta 3D-vyn. Kontrollera WebGL 2 och ladda om sidan.'
+ throw e
+}
+let timeout,dirty=true,lastSpeed=-1,lastMap=null,lastFlash=false,quiet=false,muted=true,ctx,gain,engine
+for(let item of document.querySelectorAll('[data-icon]'))item.innerHTML=icon(item.dataset.icon)
+function toast(title,detail='',symbol='pin',bad=false){
+ if(quiet&&symbol=='book')return
+ let t=$('toast');t.hidden=false;t.className=bad?'bad':''
+ t.innerHTML=icon(symbol,24)+'<div><strong>'+esc(title)+'</strong>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</div>'
+ clearTimeout(timeout);timeout=setTimeout(()=>t.hidden=true,detail?4800:1800)
+}
+function tone(hz){
+ if(!ctx||muted)return
+ let o=ctx.createOscillator(),v=ctx.createGain();o.connect(v);v.connect(ctx.destination)
+ v.gain.value=.08;v.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.18)
+ o.frequency.value=hz;o.start();o.stop(ctx.currentTime+.2)
+}
+$('audio').onclick=()=>{
+ if(!ctx){ctx=new AudioContext();engine=ctx.createOscillator();gain=ctx.createGain();engine.type='triangle';engine.connect(gain);gain.connect(ctx.destination);gain.gain.value=0;engine.start()}
+ ctx.resume();muted=!muted;$('audio').innerHTML=icon(muted?'muted':'volume')
+ $('audio').ariaLabel=muted?'Slå på ljud':'Stäng av ljud';tone(500)
+}
+function update(){
+ const v=round(abs(g.v)*3.6),flash=g.elapsed%.8<.42
+ if(v!=lastSpeed||dirty){
+  $('number').textContent=v;dial($('dial'),v);lastSpeed=v
+ }
+ if(flash&&!lastFlash&&g.signal)tone(790)
+ lastFlash=flash
+ $('leftLight').style.visibility=g.signal==-1&&flash?'visible':'hidden'
+ $('rightLight').style.visibility=g.signal==1&&flash?'visible':'hidden'
+ $('gear').textContent=g.v<0?'R':'D'
+ $('limit').hidden=g.limit<=0;$('limit').textContent=g.limit
+ $('limit').classList.toggle('over',v>g.limit)
+ $('street').textContent=g.street
+ $('district').textContent=district(g.x,g.z)+', Stockholm'
+ $('timer').textContent=clock(g.elapsed)
+ let count=g.events.filter(e=>!e.advice).length
+ $('count').textContent=count;$('session').lastElementChild.textContent=count==1?'anmärkning':'anmärkningar'
+ $('count').className=count?'bad':''
+ if(!lastMap||hypot(g.x-lastMap.x,g.z-lastMap.z)>1.1||abs(g.a-lastMap.a)>.05||dirty){
+  map($('mini'),city,g);lastMap={x:g.x,z:g.z,a:g.a}
+ }
+}
+function open(title,html){
+ g.keys.clear();$('toast').hidden=true
+ modal.querySelector('h2').textContent=title;content.innerHTML=html
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0
+}
+function close(){modal.close();g.keys.clear();dirty=true}
+$('close').onclick=close
+modal.oncancel=e=>{e.preventDefault();close()}
+modal.onclick=e=>{if(e.target===modal)close()}
+$('camera').onclick=()=>{g.cam=(g.cam+1)%3;dirty=true;toast(['Bakom bilen','Förarvy','Överblick'][g.cam],'','camera')}
+const btn=(id,label,symbol='',type='primary')=>'<button class="'+type+'" id="'+id+'">'+(symbol?icon(symbol,18):'')+label+'</button>'
+function session(){
+ let n=g.events.filter(e=>!e.advice).length
+ open('Körpass pausat','<div class="summary">'+[[clock(g.elapsed),'Tid'],[(g.metres/1000).toFixed(2).replace('.',',')+' km','Sträcka'],[n,'Anmärkningar']].map(([value,label])=>'<div><strong>'+value+'</strong><small>'+label+'</small></div>').join('')+'</div>'+
+ btn('resume','Fortsätt köra','play')+'<h3>Återkoppling</h3>'+
+ (g.events.length?g.events.map(e=>'<div class="row"><div><strong class="'+(e.advice?'':'bad')+'">'+(e.advice?'Råd · ':'')+esc(e.title)+'</strong><small>'+esc(e.street)+' · '+clock(e.time)+'<br>'+esc(e.detail)+'</small></div></div>').join(''):'<small>Inga anmärkningar än. Här ser du händelser och råd under körpasset.</small>')+
+ btn('new','Nytt körpass','reset','secondary')+btn('guide','Regler och kontroller','book','secondary'))
+ $('resume').onclick=close;$('guide').onclick=settings
+ $('new').onclick=()=>{drive.restart();close();toast('Nytt körpass','','reset')}
+}
+function settings(){
+ open('Inställningar', '<label class="row">Visa övningsråd<input type="checkbox" id="advice" '+(!quiet?'checked':'')+'></label><label class="row">Visa tangenttips<input type="checkbox" id="hints" '+(!$('help').hidden?'checked':'')+'></label><h3>Kontroller</h3>'+
+ [['Kör och styr','W A S D / piltangenter'],['Bromsa till stopp','Mellanslag'],['Backa från stillastående','S / ↓'],['Blinka vänster / höger','Q / E'],['Titta vänster / höger / bakåt','Z / X / B'],['Byt kamera','C'],['Karta och startplats','M'],['Tillbaka på vägen','R'],['Paus och anmärkningar','Esc / P']].map(([a,b])=>'<div class="row">'+a+'<span>'+b+'</span></div>').join('')+
+ '<h3>Så fungerar bedömningen</h3><small>Simulatorn kontrollerar hastighet där gränsen är känd, rött ljus, stopplikt, enkelriktning, kollisioner och vissa situationer med väjningsplikt, även vid övergångsställen. Håll in bromsen för att låta tiden gå medan bilen står still. Blinkers och placering ger övningsråd. Anmärkningarna följer simuleringen och motsvarar ingen officiell bedömning.</small><h3>Om kartan</h3><small>Gator och hus bygger på <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bidragsgivare, ODbL</a> via BBBike. <a id="download" href="/city.json" download="Stockholm-ODbL.json">Hämta kartdata</a>. Hastighetsskyltar och förbud mot infart placeras utifrån vägdata. Skyltar kan saknas eller vara felplacerade. Signalfaser, trafik, byggnaders utseende och körfält är simulerade. Broar och korsningar är förenklade, tunnlar utelämnade. Följ alltid skyltningen på plats.</small>'+btn('ok','Tillbaka till körningen'))
+ if(window.STOCKHOLM_DATA)$('download').onclick=e=>{
+  let url=URL.createObjectURL(new Blob([JSON.stringify(window.STOCKHOLM_DATA)],{type:'application/json'}))
+  e.currentTarget.href=url;setTimeout(()=>URL.revokeObjectURL(url),2000)
+ }
+ $('ok').onclick=close;$('advice').onchange=e=>quiet=!e.target.checked;$('hints').onchange=e=>$('help').hidden=!e.target.checked
+}
+function choose(n){
+ if(!n)return
+ drive.teleport(n);close();toast(g.street,'Bilen har placerats på vägen.')
+}
+function locations(){
+ open('Välj startplats','<canvas id="bigmap" width="900" height="552" aria-label="Välj en gata på kartan"></canvas><input id="search" placeholder="Sök gata i Stockholm" aria-label="Sök gata" autocomplete="off"><div id="results"></div><small>Välj en gata eller tryck på kartan för att flytta bilen. Körpasset fortsätter. Skyltningen är delvis simulerad.</small>')
+ map($('bigmap'),city,g,true)
+ $('bigmap').onclick=e=>{
+  let rect=e.target.getBoundingClientRect(),x=350+((e.clientX-rect.left)/rect.width-.5)*8100,z=-70+((e.clientY-rect.top)/rect.height-.5)*4968
+  let best=Infinity,spot
+  for(let s of city.segments){
+   if(s.road.tunnel||!s.name||s.k>=8||s.len<6)continue
+   let p=near(s,x,z);if(p.d<best){best=p.d;spot=p}
+  }
+  choose(spot)
+ }
+ function results(){
+  let q=$('search').value.toLowerCase().trim()
+  let rows=q?[...city.streets.keys()].filter(a=>a.toLowerCase().includes(q)).sort((a,b)=>a.toLowerCase().indexOf(q)-b.toLowerCase().indexOf(q)||a.localeCompare(b,'sv')).slice(0,45).map(n=>[n]):[starts[6],...starts.filter((_,i)=>i!=6)]
+  let el=$('results');el.innerHTML=''
+  for(let row of rows){
+   let n=findStart(city,row);if(!n)continue
+   let b=document.createElement('button');b.className='row'
+   b.innerHTML='<strong>'+esc(row[0])+'</strong><small>'+esc(row[1]||district(n.x??n.s.x,n.z??n.s.z))+'</small>'
+   b.onclick=()=>choose(n);el.append(b)
+  }
+  if(!el.children.length)el.innerHTML='<p>Hittade ingen gata med det namnet.</p>'
+ }
+ $('search').oninput=results;$('search').onkeydown=e=>{if(e.key=='Enter')$('results').firstElementChild?.click()};results()
+}
+$('map').onclick=$('location').onclick=locations
+$('pause').onclick=$('session').onclick=session
+$('settings').onclick=$('help').onclick=settings
+function reset(){drive.reset();toast('Bilen är tillbaka på vägen','','reset');dirty=true}
+$('restore').onclick=reset
+function press(code){
+ if(modal.open)return
+ if(code=='Escape'||code=='KeyP')return session()
+ if(code=='KeyC')return $('camera').click()
+ if(code=='KeyM')return locations()
+ if(code=='KeyR')return reset()
+ if(!['KeyQ','KeyE','ArrowUp','ArrowDown','ArrowRight','ArrowLeft','KeyW','KeyS','KeyA','KeyD','Space','KeyZ','KeyX','KeyB'].includes(code))return
+ g.running=true
+ if(code=='KeyQ'||code=='KeyE')drive.blink(code=='KeyQ'?-1:1)
+ g.keys.add(code)
+}
+addEventListener('keydown',e=>{
+ if(modal.open||e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault()
+ if(!e.repeat)press(e.code)
+})
+addEventListener('keyup',e=>g.keys.delete(e.code))
+for(let b of document.querySelectorAll('[data-key]')){
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(b.dataset.key)}
+ b.onlostpointercapture=()=>g.keys.delete(b.dataset.key)
+}
+addEventListener('blur',()=>{g.keys.clear();if(g.running&&!modal.open)session()})
+addEventListener('resize',()=>dirty=true)
+let last=performance.now()
+function frame(now){
+ let dt=min(.2,(now-last)/1000);last=now
+ if(gain){gain.gain.setTargetAtTime(muted||modal.open||!g.running?0:.026,ctx.currentTime,.05);engine.frequency.value=39+abs(g.v)*4}
+ if(!modal.open&&(g.running||dirty)){
+  for(let rem=dt;rem>0;rem-=.02)drive.tick(min(rem,.02))
+  world.render(g,dt);update();dirty=false
+  $('load').hidden=true;$('hud').hidden=false
+ }
+ requestAnimationFrame(frame)
+}
+document.fonts.ready.then(()=>dirty=true)
+requestAnimationFrame(frame)
