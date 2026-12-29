@@ -44,7 +44,35 @@
  <em></em><span><kbd>Space</kbd> Bromsa</span>
  <em></em><span><kbd>R</kbd> Återställ</span>
 </button>
+<button id="cruise" class="glass" aria-pressed="false" title="Farthållare (F)">
+ <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+  <path d="M4 19a10 10 0 1 1 16 0M5 10l1 .5m6-6v1.6m6 3.4-6 6"/><circle cx="12" cy="15.5" r="1.7" fill="currentColor"/>
+ </svg><span>Håll fart</span>
+</button>
 <div id="touch">
+ <button id="wheel" aria-label="Ratt. Dra åt vänster eller höger för att styra.">
+  <svg width="150" height="150" viewBox="0 0 160 160" aria-hidden="true">
+   <defs>
+    <linearGradient id="leather" x1="0" x2="0" y1="0" y2="1">
+     <stop stop-color="#455362"/><stop offset=".32" stop-color="#1b2634"/><stop offset=".72" stop-color="#101c29"/><stop offset="1" stop-color="#233040"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" x2="0" y1="0" y2="1">
+     <stop stop-color="#f8ffff"/><stop offset=".32" stop-color="#8d9ba7"/><stop offset="1" stop-color="#516276"/>
+    </linearGradient>
+   </defs>
+   <g id="rim">
+    <path d="M12 61L80 70 148 61 144 87 103 94 91 146H69L57 94 16 87Z" fill="url(#metal)" stroke="#0a1422" stroke-width="3"/>
+    <path d="M13 63L80 69 147 63 144 81 99 89 86 144H74L61 89 16 81Z" fill="#121e2c"/>
+    <circle cx="80" cy="80" r="68" fill="none" stroke="#07111c" stroke-width="22"/>
+    <circle cx="80" cy="80" r="68" fill="none" stroke="url(#leather)" stroke-width="17"/>
+    <circle cx="80" cy="80" r="59" stroke="#a2b3c4" stroke-opacity=".48" fill="none"/>
+    <path d="M80 2V21" stroke="#61f3c1" stroke-width="7"/>
+    <circle cx="80" cy="80" r="29" fill="url(#leather)" stroke="#0e1621" stroke-width="3"/>
+    <path d="M40 69l-6 6 6 6m80-12 6 6-6 6" fill="none" stroke="#eaf4fe" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M69 90l11-23 11 23-11-5z" fill="#61f3c1"/>
+   </g>
+  </svg>
+ </button>
  <div class="turns">
   <button data-key="KeyQ" aria-label="Blinka vänster" data-icon="arrow"></button>
   <button data-key="KeyE" aria-label="Blinka höger" data-icon="arrow"></button>

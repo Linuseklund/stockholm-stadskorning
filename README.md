@@ -4,7 +4,13 @@
 
 Öppna den publicerade adressen i Safari på iPhone eller Chrome på Android. På iPhone väljer du Dela → Lägg till på hemskärmen. På Android använder du Installera app eller Lägg till på startskärmen i menyn. Öppna appen från hemskärmen med nätverk första gången och vänta tills Inställningar visar ”Klar för offlinekörning”. Om du rensar webbläsarens lagring behöver du ansluta igen.
 
-Styr med de stora pilarna, blinka med de små gröna pilarna och håll in Gas eller Broms. Svep åt sidan på vägen och håll kvar för att se korsande trafik. Kör i liggande läge. När mobilen står upprätt pausas körningen. Stäng av rotationslåset om mobilen inte växlar läge automatiskt.
+Dra ratten i sidled med vänster tumme. Nära mitten styr du med små utslag. När du släpper återgår ratten mjukt till mitten. Vid hög fart minskar styrutslaget. Du kan välja de tidigare styrpilarna i Inställningar. De små gröna pilarna är blinkers.
+
+**Håll jämn fart** genom att hålla inne Gas. Fartbegränsaren är på från start och planar ut accelerationen vid kartans hastighetsgräns där den är känd. Stäng av den i Inställningar för att öva på att reglera farten helt själv.
+
+**Håll fart** låser aktuell fart från 10 km/h, så att du kan släppa gasen. Tryck igen eller bromsa för att avbryta. Ett nytt tryck på gasen avbryter också farthållaren. Med fartbegränsaren aktiv sänks farthållarens inställning om kartans gräns blir lägre. Du behöver själv bromsa i tid före sänkta hastighetsgränser, kurvor och hinder. Farthållaren tar ingen hänsyn till framförvarande bilar eller trafikljus.
+
+Svep åt sidan på vägen och håll kvar för att se korsande trafik. Kör i liggande läge. När mobilen står upprätt pausas körningen. Stäng av rotationslåset om mobilen inte växlar läge automatiskt.
 
 ## Fristående fil för dator
 
@@ -14,6 +20,7 @@ Styr med de stora pilarna, blinka med de små gröna pilarna och håll in Gas el
 | --- | --- |
 | W A S D eller piltangenter | Gas, styrning, broms och backning |
 | Mellanslag | Bromsa och stå still |
+| F | Håll aktuell fart eller koppla ur farthållaren |
 | Q / E | Blinka vänster / höger. Tryck igen för att avbryta |
 | C | Växla mellan tre kameror |
 | Z / X / B | Titta åt vänster, höger eller bakåt |

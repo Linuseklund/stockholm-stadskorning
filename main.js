@@ -1,3 +1,4 @@
+import {thumbSteer} from './controls.js'
 import {installSection,attachInstaller,portrait} from './mobile.js'
 import '@fontsource-variable/inter'
 import './style.css'
@@ -39,8 +40,31 @@ $('audio').onclick=()=>{
  ctx.resume();muted=!muted;$('audio').innerHTML=icon(muted?'muted':'volume')
  $('audio').ariaLabel=muted?'Slå på ljud':'Stäng av ljud';tone(500)
 }
+const cruise=$('cruise'),wheel=$('wheel')
+let steeringTouch=null
+function preference(key,fallback){
+ try{return JSON.parse(localStorage.getItem('stad.'+key))??fallback}catch{return fallback}
+}
+function save(key,value){
+ try{localStorage.setItem('stad.'+key,JSON.stringify(value))}catch{}
+}
+g.assist=preference('assist',true)
+$('hud').classList.toggle('arrow-mode',preference('arrows',false))
+function toggleHold(){
+ drive.toggleCruise()
+ if(!g.cruise&&(g.v*3.6<10||g.brake))toast('Gasa till minst 10 km/h först','','timer')
+ dirty=true
+}
+cruise.onclick=toggleHold
 function update(){
  const v=round(abs(g.v)*3.6),flash=g.elapsed%.8<.42
+ const label=g.cruise?g.cruise+' km/h':'Håll fart'
+ if(cruise.lastElementChild.textContent!==label){
+  cruise.lastElementChild.textContent=label
+  cruise.setAttribute('aria-pressed',String(!!g.cruise))
+ }
+ $('rim').style.transform='rotate('+(g.steer*146)+'deg)'
+ $('limit').classList.toggle('capped',g.assist&&g.limit>0&&g.v>0&&v===g.limit)
  if(v!=lastSpeed||dirty){
   $('number').textContent=v;dial($('dial'),v);lastSpeed=v
  }
@@ -62,7 +86,7 @@ function update(){
  }
 }
 function open(title,html){
- g.keys.clear();$('toast').hidden=true
+ clearInput();$('toast').hidden=true
  modal.querySelector('h2').textContent=title;content.innerHTML=html
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
@@ -83,9 +107,13 @@ function session(){
  $('new').onclick=()=>{drive.restart();close();toast('Nytt körpass','','reset')}
 }
 function settings(){
- open('Inställningar', installSection()+'<label class="row">Visa övningsråd<input type="checkbox" id="advice" '+(!quiet?'checked':'')+'></label><label class="row">Visa tangenttips<input type="checkbox" id="hints" '+(!$('help').hidden?'checked':'')+'></label><div class="touchGuide"><h3>Kör med två tummar</h3><small>Styr med pilarna till vänster och håll inne Gas till höger. De små gröna pilarna slår på och av blinkers. Stanna med Broms innan du backar. Dra på vägen för att titta åt sidan, släpp för att titta framåt.</small></div><h3>Tangentbord</h3>'+
- [['Kör och styr','W A S D / piltangenter'],['Bromsa till stopp','Mellanslag'],['Backa från stillastående','S / ↓'],['Blinka vänster / höger','Q / E'],['Titta vänster / höger / bakåt','Z / X / B'],['Byt kamera','C'],['Karta och startplats','M'],['Tillbaka på vägen','R'],['Paus och anmärkningar','Esc / P']].map(([a,b])=>'<div class="row">'+a+'<span>'+b+'</span></div>').join('')+
+ open('Inställningar', '<label class="row"><span>Fartbegränsare<small>Håll Gas för att hålla kartans hastighetsgräns där den är känd.</small></span><input type="checkbox" id="assist" '+(g.assist?'checked':'')+'></label>'+
+ '<div class="touchGuide"><label class="row">Styr med pilar i stället för ratt<input type="checkbox" id="arrows" '+($('hud').classList.contains('arrow-mode')?'checked':'')+'></label></div>'+
+ '<small>Tryck på Håll fart från 10 km/h för att behålla nuvarande hastighet. Bromsa eller tryck igen för att avbryta. Du behöver själv bromsa inför korsningar, köer och lägre hastighetsgränser.</small><h3>App</h3>'+installSection()+'<label class="row">Visa övningsråd<input type="checkbox" id="advice" '+(!quiet?'checked':'')+'></label><label class="row">Visa tangenttips<input type="checkbox" id="hints" '+(!$('help').hidden?'checked':'')+'></label><div class="touchGuide"><h3>Kör med två tummar</h3><small>Dra ratten i sidled med vänster tumme och håll inne Gas med höger. Släpp ratten så rätas hjulen ut. De små gröna pilarna slår på och av blinkers. Stanna med Broms innan du backar. Dra på vägen för att titta åt sidan, släpp för att titta framåt.</small></div><h3>Tangentbord</h3>'+
+ [['Kör och styr','W A S D / piltangenter'],['Bromsa till stopp','Mellanslag'],['Håll fart / avbryt','F'],['Backa från stillastående','S / ↓'],['Blinka vänster / höger','Q / E'],['Titta vänster / höger / bakåt','Z / X / B'],['Byt kamera','C'],['Karta och startplats','M'],['Tillbaka på vägen','R'],['Paus och anmärkningar','Esc / P']].map(([a,b])=>'<div class="row">'+a+'<span>'+b+'</span></div>').join('')+
  '<h3>Så fungerar bedömningen</h3><small>Simulatorn kontrollerar hastighet där gränsen är känd, rött ljus, stopplikt, enkelriktning, kollisioner och vissa situationer med väjningsplikt, även vid övergångsställen. Håll in bromsen för att låta tiden gå medan bilen står still. Blinkers och placering ger övningsråd. Anmärkningarna följer simuleringen och motsvarar ingen officiell bedömning.</small><h3>Om kartan</h3><small>Gator och hus bygger på <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bidragsgivare, ODbL</a> via BBBike. <a id="download" href="/city.json" download="Stockholm-ODbL.json">Hämta kartdata</a>. Hastighetsskyltar och förbud mot infart placeras utifrån vägdata. Skyltar kan saknas eller vara felplacerade. Signalfaser, trafik, byggnaders utseende och körfält är simulerade. Broar och korsningar är förenklade, tunnlar utelämnade. Följ alltid skyltningen på plats.</small>'+btn('ok','Tillbaka till körningen'))
+ $('assist').onchange=e=>{g.assist=e.target.checked;save('assist',g.assist);g.cruise=0}
+ $('arrows').onchange=e=>{const on=e.target.checked;$('hud').classList.toggle('arrow-mode',on);save('arrows',on)}
  attachInstaller()
  if(window.STOCKHOLM_DATA)$('download').onclick=e=>{
   let url=URL.createObjectURL(new Blob([JSON.stringify(window.STOCKHOLM_DATA)],{type:'application/json'}))
@@ -126,16 +154,18 @@ function locations(){
 $('map').onclick=$('location').onclick=locations
 $('pause').onclick=$('session').onclick=session
 $('settings').onclick=$('help').onclick=settings
-function reset(){drive.reset();toast('Bilen är tillbaka på vägen','','reset');dirty=true}
+function reset(){clearInput();drive.reset();toast('Bilen är tillbaka på vägen','','reset');dirty=true}
 $('restore').onclick=reset
 function press(code){
  if(modal.open||portrait.matches)return
  if(code=='Escape'||code=='KeyP')return session()
+ if(code=='KeyF')return toggleHold()
  if(code=='KeyC')return $('camera').click()
  if(code=='KeyM')return locations()
  if(code=='KeyR')return reset()
  if(!['KeyQ','KeyE','ArrowUp','ArrowDown','ArrowRight','ArrowLeft','KeyW','KeyS','KeyA','KeyD','Space','KeyZ','KeyX','KeyB'].includes(code))return
  g.running=true
+ if(['KeyW','ArrowUp','KeyS','ArrowDown','Space'].includes(code))g.cruise=0
  if(code=='KeyQ'||code=='KeyE')drive.blink(code=='KeyQ'?-1:1)
  g.keys.add(code)
 }
@@ -159,6 +189,22 @@ for(let b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touches.set(e.pointerId,b);b.classList.add('held');press(b.dataset.key)}
  b.onlostpointercapture=b.onpointerup=b.onpointercancel=release
 }
+wheel.onpointerdown=e=>{
+ if(steeringTouch||modal.open||portrait.matches)return
+ e.preventDefault()
+ wheel.setPointerCapture(e.pointerId)
+ steeringTouch={id:e.pointerId,x:e.clientX,travel:wheel.clientWidth*.51}
+ wheel.classList.add('held')
+ g.running=true;g.wheel=0
+}
+wheel.onpointermove=e=>{
+ if(e.pointerId===steeringTouch?.id)g.wheel=thumbSteer(e.clientX-steeringTouch.x,steeringTouch.travel)
+}
+function releaseWheel(e){
+ if(e&&e.pointerId!==steeringTouch?.id)return
+ steeringTouch=null;g.wheel=null;wheel.classList.remove('held')
+}
+wheel.onlostpointercapture=wheel.onpointercancel=wheel.onpointerup=releaseWheel
 let looking=null
 const surface=$('view')
 surface.onpointerdown=e=>{
@@ -177,6 +223,7 @@ surface.onlostpointercapture=surface.onpointercancel=surface.onpointerup=e=>{
  looking=null;g.keys.delete('KeyZ');g.keys.delete('KeyX')
 }
 function clearInput(){
+ releaseWheel()
  for(const pointerId of touches.keys())release({pointerId})
  looking=null;g.keys.clear();g.look=0
 }

@@ -210,3 +210,44 @@ input{-webkit-user-select:text}
  #touch .drive button{height:45px}
  #touch .turns button{height:35px}
 }
+#cruise{position:absolute;bottom:calc(var(--gap) + var(--dial) + 10px);right:var(--gap);height:43px;min-width:110px;gap:7px;padding:0 12px;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+#cruise svg{color:var(--mint)}
+#cruise[aria-pressed=true]{color:#102131;background:var(--mint)}
+#cruise[aria-pressed=true] svg{color:inherit}
+#limit.capped{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--mint)}
+#wheel{display:none}
+#rim{transform-origin:80px 80px}
+@media (pointer:coarse),(max-width:810px){
+ :root{--wheel:clamp(116px,34vh,166px)}
+ #touch #wheel{position:absolute;display:flex;bottom:0;left:0;width:var(--wheel);height:var(--wheel);border-radius:50%;box-shadow:0 4px 13px #0005;background:#0b152060;backdrop-filter:none;transform:none}
+ #touch #wheel svg{width:100%;height:100%;pointer-events:none}
+ #touch #wheel.held{box-shadow:0 0 0 2px #61f3c1cc,0 3px 12px #0005;filter:none}
+ #touch .drive [data-key=ArrowRight],#touch .drive [data-key=ArrowLeft]{display:none}
+ #touch .turns [data-key]{position:absolute;bottom:0;left:calc(var(--wheel) + 10px);width:45px;height:44px}
+ #touch .turns [data-key=KeyQ]{bottom:51px}
+ #touch .turns #restore{height:42px}
+ #cruise{right:calc(var(--safe-right) + 52px);bottom:calc(var(--base) + 70px);height:42px;border-radius:14px}
+ #map{bottom:calc(var(--base) + var(--wheel) + 22px)}
+ #credit{bottom:calc(var(--base) + var(--wheel) + 9px)}
+ #speed{bottom:calc(var(--base) + 124px)}
+ .arrow-mode #touch #wheel{display:none}
+ .arrow-mode #touch .drive [data-key=ArrowRight],.arrow-mode #touch .drive [data-key=ArrowLeft]{display:flex}
+ .arrow-mode #touch .turns [data-key]{position:static;width:var(--step)}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #cruise{bottom:calc(var(--base) + 59px)}
+ #speed{bottom:calc(var(--base) + 111px)}
+}
+@media(orientation:landscape) and (max-height:340px){
+ :root{--wheel:105px}
+ #touch .turns #restore,#cruise{height:37px}
+ #cruise{bottom:calc(var(--base) + 53px)}
+ #speed{bottom:calc(var(--base) + 97px)}
+}
+@media (orientation:landscape) and (max-height:300px){
+ :root{--wheel:92px;--map:82px;--dial:79px}
+ #touch .turns [data-key]{height:40px}
+ #touch .turns [data-key=KeyQ]{bottom:45px}
+ #map i{width:22px;height:22px;right:4px;bottom:4px}
+ #map b{font-size:10px;width:18px;height:18px;top:3px;left:3px}
+}

@@ -1,3 +1,4 @@
+import {advance,toggleCruise} from './controls.js'
 import {pedestrian} from './walker.js'
 import {min,max,sin,cos,abs,hypot,PI,clamp,round,near,place,phase,lane} from './city.js'
 const angle=d=>Math.atan2(sin(d),cos(d))
@@ -17,12 +18,12 @@ export function local(city,x,z,key,r=1){
  return out
 }
 export function createDrive(city,notify){
- const g={elapsed:0,metres:0,events:[],cam:0,signal:0,look:0,keys:new Set(),running:false,traffic:[],v:0}
+ const g={assist:true,elapsed:0,metres:0,events:[],cam:0,signal:0,look:0,keys:new Set(),running:false,traffic:[],v:0}
  let flags={},timers={},passed=new Map(),route=[],lastSafe,turn=0,lastBlink=0,lastSteer=0,overspeed=false
  function teleport(n){
   if(!n)return
   let {s,t}=n
-  Object.assign(g,place(s,t,lane(s)),{v:0,steer:0,signal:0,teleport:true,look:0,brake:false,spot:n,limit:s.speed,street:s.name||'Namnlös väg'})
+  Object.assign(g,place(s,t,lane(s)),{v:0,steer:0,throttle:0,keySteer:0,wheel:null,cruise:0,signal:0,teleport:true,look:0,brake:false,spot:n,limit:s.speed,street:s.name||'Namnlös väg'})
   timers={};flags={};passed.clear();route=[];turn=0;lastBlink=0;lastSteer=g.a;overspeed=false
   g.keys.clear();lastSafe=n;g.traffic=[]
   spawn()
@@ -110,25 +111,15 @@ export function createDrive(city,notify){
  function tick(dt){
   if(!g.running)return
   g.elapsed+=dt
-  let key=(...codes)=>codes.some(k=>g.keys.has(k)),gas=key('KeyW','ArrowUp'),back=key('KeyS','ArrowDown'),brake=key('Space')
-  g.brake=brake||back&&g.v>0||gas&&g.v<0
-  let dir=Number(key('KeyD','ArrowRight'))-Number(key('KeyA','ArrowLeft'))
-  g.steer+=clamp(dir-g.steer,-dt*(dir?2.45:5),dt*(dir?2.45:5))
-  let speed=abs(g.v)
-  if(g.brake)g.v=Math.sign(g.v)*max(0,speed-dt*(brake?9:6))
-  else if(gas)g.v=min(31,g.v+dt*max(1.05,3.8-speed*.1))
-  else if(back)g.v=max(-4,g.v-2*dt)
-  else g.v=Math.sign(g.v)*max(0,speed-dt*(.68+speed*.04))
-  let motion=g.v*dt
-  g.a+=motion*g.steer*.216/(1+speed*speed*.011)
+  const speed=abs(g.v),key=code=>g.keys.has(code)
+  const {motion,x:X,z:Z,a}=advance(g,dt)
   let look=key('KeyZ')?-1.27:key('KeyX')?1.27:key('KeyB')?PI:0
   g.look+=(look-g.look)*min(1,dt*10)
-  let X=g.x+sin(g.a)*motion,Z=g.z-cos(g.a)*motion
-  let n=city.closest(X,Z,g.a)
+  let n=city.closest(X,Z,a)
   traffic(dt)
   if(!n||n.d>n.s.width*.5+2.25){
    if(speed>.4)fault('out','Utanför körbanan','Bromsa och styr tillbaka. R placerar bilen på vägen igen.',true)
-   g.v=0;return
+   g.v=0;g.cruise=0;g.throttle=0;return
   }
   if(speed>.05){
    let crash=false
@@ -139,9 +130,9 @@ export function createDrive(city,notify){
     let along=px*sin(b.a)-pz*cos(b.a),across=px*cos(b.a)+pz*sin(b.a)
     if(abs(along)<4.26&&abs(across)<1.85&&motion*(px*sin(g.a)-pz*cos(g.a))>0){crash=true;break}
    }
-   if(crash){g.v=0;fault('collision','Kollision','Håll avstånd och kontrollera utrymmet runt bilen.');return}
+   if(crash){g.v=0;g.cruise=0;g.throttle=0;fault('collision','Kollision','Håll avstånd och kontrollera utrymmet runt bilen.');return}
   }
-  g.x=X;g.z=Z;g.metres+=abs(motion);g.spot=n
+  g.x=X;g.z=Z;g.a=a;g.metres+=abs(motion);g.spot=n
   let s=n.s
   g.street=s.name||'Namnlös väg';g.limit=s.speed
   if(n.d<.5*s.width&&n.t>1&&n.t<s.len-1)lastSafe=n
@@ -166,5 +157,5 @@ export function createDrive(city,notify){
   if(g.signal&&(turn>.65&&abs(g.steer)<.1||g.elapsed-lastBlink>18))g.signal=0
   signs(n,dt)
  }
- return {g,tick,teleport,blink,reset(){teleport(lastSafe)},restart(){g.elapsed=0;g.metres=0;g.events=[];g.running=false;teleport(g.spot)}}
+ return {g,tick,teleport,blink,toggleCruise:()=>toggleCruise(g),reset(){teleport(lastSafe)},restart(){g.elapsed=0;g.metres=0;g.events=[];g.running=false;teleport(g.spot)}}
 }

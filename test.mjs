@@ -1,3 +1,4 @@
+import {advance,thumbSteer} from './controls.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -25,6 +26,7 @@ test('Startplatserna har körbar gata och hastighet',()=>{
 test('Fleminggatan ger väjningsanmärkning och en enda hastighetsanmärkning',()=>{
  let d=createDrive(city,()=>{})
  d.teleport(findStart(city,starts[6]))
+ d.g.assist=false
  simulate(d,5,'KeyW')
  assert.deepEqual(d.g.events.map(e=>e.title),['Hastighetsöverträdelse','Missad väjningsplikt'])
  assert.ok(d.g.events.every(e=>e.street=='Fleminggatan'))
@@ -32,7 +34,7 @@ test('Fleminggatan ger väjningsanmärkning och en enda hastighetsanmärkning',(
 })
 test('Stopp för gående ger ingen anmärkning',()=>{
  let d=createDrive(city,()=>{});d.teleport(findStart(city,starts[6]))
- simulate(d,8,'Space');simulate(d,2.7,'ArrowUp')
+ simulate(d,8,'Space');simulate(d,3,'ArrowUp')
  assert.ok(d.g.metres>11);assert.deepEqual(d.g.events,[])
 })
 test('Trafiksignaler skiljer mellan rött och grönt',()=>{
@@ -44,7 +46,9 @@ test('Trafiksignaler skiljer mellan rött och grönt',()=>{
 test('Stopplikt kräver fullständigt stopp före linjen',()=>{
  let d=road('stop')
  simulate(d,3,'KeyW');assert.equal(d.g.events[0].title,'Missad stopplikt')
- d=road('stop');simulate(d,1.9,'KeyW');simulate(d,1,'Space');simulate(d,2,'KeyW')
+ d=road('stop');simulate(d,2.2,'KeyW');simulate(d,1,'Space')
+ assert.ok(d.g.metres>8 && d.g.metres<10.85 && d.g.v===0)
+ simulate(d,2,'KeyW')
  assert.ok(d.g.metres>13);assert.deepEqual(d.g.events,[])
 })
 test('Fel färdriktning, återställning och ny körning',()=>{
@@ -57,4 +61,73 @@ test('Styrning, blinkers och backning',()=>{
  let d=road();d.blink(1)
  simulate(d,.8,'KeyW','KeyD');assert.ok(d.g.a>0);assert.equal(d.g.signal,1)
  simulate(d,2,'KeyS');assert.ok(d.g.v<0)
+})
+test('Gas planar ut mjukt vid känd gräns. Ingen automatisk fartökning vid släpp.',()=>{
+ for(const limit of [30,40,50]){
+  const g=road().g
+  g.limit=limit;g.keys.add('ArrowUp')
+  for(let i=0;i<450;i++){
+   const prev=g.v
+   advance(g,.02)
+   assert.ok(g.v>=prev && g.v*3.6<=limit+.001)
+  }
+  assert.equal(g.v,limit/3.6)
+  g.keys.clear()
+  for(let i=0;i<50;i++)advance(g,.02)
+  assert.ok(g.v*3.6<limit&&g.v*3.6>limit-2)
+ }
+})
+test('Farthållare fungerar utan gas och avbryts med broms, back eller återställning',()=>{
+ const d=road(),g=d.g
+ d.toggleCruise();assert.equal(g.cruise,0)
+ simulate(d,2.4,'KeyW');d.toggleCruise()
+ const selected=g.cruise
+ assert.equal(selected,25)
+ simulate(d,2)
+ assert.equal(g.v*3.6,selected)
+ simulate(d,.04,'Space')
+ assert.ok(g.v*3.6<selected&&g.cruise===0)
+ simulate(d,.1);d.toggleCruise();assert.ok(g.cruise)
+ simulate(d,.1,'KeyS');assert.equal(g.cruise,0)
+ simulate(d,.04);d.toggleCruise();assert.ok(g.cruise)
+ d.reset();assert.equal(g.cruise,0)
+})
+test('Farthållaren sänker farten gradvis och återtar inte högre fart automatiskt',()=>{
+ const g=road().g
+ g.v=40/3.6;g.cruise=40;g.limit=30
+ advance(g,.02)
+ assert.ok(g.v*3.6>39&&g.v*3.6<40)
+ for(let i=0;i<120;i++)advance(g,.02)
+ assert.equal(g.v,30/3.6)
+ g.limit=50
+ advance(g,.02)
+ assert.equal(g.v,30/3.6)
+})
+test('Tummens rörelse ger finstyrning i mitten, fullt utslag vid kanten och mjuk återgång',()=>{
+ const g=road().g
+ assert.equal(thumbSteer(2,60),0)
+ assert.ok(thumbSteer(20,60)>0&&thumbSteer(20,60)<.21)
+ assert.equal(thumbSteer(90,60),1);assert.equal(thumbSteer(-90,60),-1)
+ g.wheel=.85;g.v=4
+ const turn=advance(g,.02)
+ assert.ok(turn.a>0&&g.steer>0&&g.steer<.85)
+ g.wheel=null
+ for(let i=0;i<55;i++)advance(g,.02)
+ assert.equal(g.steer,0)
+ g.wheel=1;g.v=-2
+ assert.ok(advance(g,.02).a<0)
+})
+test('Små kursändringar i 40 km/h och val av snäv sväng i låg fart',()=>{
+ const g=road().g
+ g.v=40/3.6;g.keys.add('KeyD')
+ for(let i=0;i<50;i++){
+  if(i===10)g.keys.clear()
+  Object.assign(g,advance(g,.02))
+ }
+ assert.ok(g.a>0 && g.a<Math.PI/180)
+ g.wheel=1;g.steer=1;g.v=4
+ const low=(advance(g,.02).a-g.a)
+ g.v=14
+ const high=(advance(g,.02).a-g.a)
+ assert.ok(low>high&&high>0)
 })
