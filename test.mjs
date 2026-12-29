@@ -1,4 +1,4 @@
-import {advance,thumbSteer,adjustSpeed,selectedSpeed,releaseGas} from './controls.js'
+import {advance,thumbSteer,adjustSpeed,pressBrake,selectedSpeed,releaseGas} from './controls.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -183,4 +183,119 @@ test('Ingen automatisk start vid krypkörning, broms eller backning',()=>{
  for(let i=0;i<20;i++)adjustSpeed(g,-1)
  assert.equal(selectedSpeed(g),5)
  assert.equal(g.v,0)
+})
+
+test('Ett tryck bromsar till stopp, sparar vald fart och startar inte igen',()=>{
+ const d=road(),g=d.g
+ g.v=30/3.6;g.cruise=30
+ pressBrake(g)
+ simulate(d,.5)
+ assert.ok(g.v>6&&g.v<7&&g.stopping)
+ simulate(d,4)
+ assert.equal(g.v,0);assert.equal(g.cruise,0);assert.equal(selectedSpeed(g),30)
+ assert.ok(g.metres>8&&g.metres<9)
+ d.toggleCruise();simulate(d,.5)
+ assert.ok(g.v>0)
+ pressBrake(g);simulate(d,.04)
+ d.toggleCruise();simulate(d,.5)
+ assert.ok(!g.stopping&&g.v>1)
+ d.reset();assert.equal(g.stopping,false)
+})
+test('Hållen broms ger kortare bromssträcka. Manuellt läge rullar vid släpp',()=>{
+ const d=road(),g=d.g
+ g.v=30/3.6;pressBrake(g);simulate(d,2,'Space')
+ assert.ok(g.metres<5&&g.v===0)
+ g.training=false;g.v=30/3.6;pressBrake(g);simulate(d,.1,'Space');simulate(d,1)
+ assert.ok(g.v>6&&!g.stopping)
+})
+test('Övningsläge rättar upp kursen efter ett litet rattutslag på alla tolv startgator',()=>{
+ for(const item of starts){
+  const d=createDrive(city,()=>{}),g=d.g
+  d.teleport(findStart(city,item))
+  g.preset=30;d.toggleCruise()
+  simulate(d,2.8)
+  const before=g.a
+  g.wheel=.35;simulate(d,.28)
+  assert.ok(g.a>before,item[0])
+  g.wheel=null;simulate(d,16.92)
+  assert.ok(g.metres>148,item[0])
+  assert.equal(g.street,item[0])
+  assert.ok(!g.events.some(e=>/Kollision|Utanför|enkelriktat/.test(e.title)),item[0])
+ }
+})
+test('Hjälpen respekterar manuella rattutslag, backning och avstängt läge',()=>{
+ const d=road(),g=d.g
+ g.a=.1;g.v=5;g.wheel=.25
+ simulate(d,.1)
+ assert.ok(g.a>.1)
+ g.wheel=null;simulate(d,4)
+ assert.ok(Math.abs(g.a)<.02)
+ d.reset();g.v=-2;g.a=.1;simulate(d,.5,'KeyS')
+ assert.equal(g.a,.1)
+ d.reset();g.training=false;g.a=.1;g.v=5;simulate(d,1)
+ assert.equal(g.a,.1)
+})
+test('Snäv sväng sänker farten och farthållaren återtar målet när ratten rätas upp',()=>{
+ const g=road().g
+ g.v=40/3.6;g.cruise=40;g.wheel=1
+ for(let i=0;i<120;i++)advance(g,.02)
+ assert.ok(g.v*3.6>15&&g.v*3.6<18)
+ assert.equal(g.cruise,40)
+ g.wheel=null
+ for(let i=0;i<250;i++)advance(g,.02)
+ assert.equal(g.v,40/3.6)
+})
+test('Råden kommer före trafikpunkten, försvinner när läget ändras och påverkar inte bedömningen',()=>{
+ const d=createDrive(city,()=>{})
+ d.teleport(findStart(city,starts[6]))
+ assert.match(d.g.hint,/gående/)
+ simulate(d,8,'Space');assert.equal(d.g.hint,'')
+ assert.deepEqual(d.g.events,[])
+ const red=road('traffic_signals');red.g.elapsed=13
+ simulate(red,.1);assert.match(red.g.hint,/Rött ljus/)
+ simulate(red,3,'KeyW');assert.equal(red.g.events[0].title,'Rött ljus')
+ const stop=road('stop')
+ assert.match(stop.g.hint,/Stopplikt/)
+ simulate(stop,2.2,'KeyW');simulate(stop,1,'Space')
+ assert.match(stop.g.hint,/Kontrollera/)
+ assert.match(road('give_way').g.hint,/Väjningsplikt/)
+})
+
+test('Bilen rätar upp sig efter en vänster- eller högersväng som föraren väljer',()=>{
+ const world=prepare({water:[],parks:[],b:[],bus:[],trees:[],roads:[
+  [[0,30,0,0,0,-80],'Testgatan',6,0,2,40,[],0,0,0],
+  [[-90,0,0,0,90,0],'Tvärgatan',6,0,2,40,[],0,0,0]
+ ]})
+ for(const dir of [-1,1]){
+  const d=createDrive(world,()=>{}),g=d.g
+  d.teleport({s:world.segments[0],t:dir===1?27:23})
+  g.v=15/3.6;g.cruise=15;g.wheel=dir===1?1:-.55;g.running=true;d.blink(dir)
+  for(let i=0;i<420;i++){
+   if(g.a*dir>=70*Math.PI/180)g.wheel=null
+   d.tick(.02)
+  }
+  assert.equal(g.street,'Tvärgatan')
+  assert.ok(Math.abs(g.z-dir*1.85)<.1&&Math.abs(g.a-dir*Math.PI/2)<.01)
+  assert.deepEqual(g.events,[])
+ }
+})
+test('Ett tryck på bromsen har företräde framför gas och back som redan hålls nere',()=>{
+ for(const [code,v] of [['ArrowUp',6],['KeyS',-3]]){
+  const g=road().g
+  g.v=v;g.keys.add(code);pressBrake(g)
+  for(let i=0;i<160;i++)advance(g,.02)
+  assert.equal(g.v,0);assert.equal(g.cruise,0)
+ }
+})
+test('Rådet om stopplikt ligger kvar under inbromsningen',()=>{
+ const d=road('stop')
+ d.teleport({s:d.g.spot.s,t:1})
+ d.g.v=40/3.6
+ simulate(d,.02)
+ assert.match(d.g.hint,/Stopplikt/)
+ pressBrake(d.g)
+ for(let i=0;i<145;i++){
+  d.tick(.02)
+  assert.match(d.g.hint,/Stopplikt/)
+ }
 })

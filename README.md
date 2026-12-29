@@ -4,6 +4,19 @@
 
 Öppna den publicerade adressen i Safari på iPhone eller Chrome på Android. På iPhone väljer du Dela → Lägg till på hemskärmen. På Android använder du Installera app eller Lägg till på startskärmen i menyn. Öppna appen från hemskärmen med nätverk första gången och vänta tills Inställningar visar ”Klar för offlinekörning”. Om du rensar webbläsarens lagring behöver du ansluta igen.
 
+## Övningsläge
+
+Övningsläget är på från start. Du kan stänga av det i Inställningar. Appen kommer ihåg ditt val.
+
+1. På Fleminggatan står en gående vid övergångsstället. Tryck en gång på **Broms** så att tiden börjar gå. Vänta tills personen har gått över och kontrollera att vägen är fri.
+2. Välj exempelvis 30 km/h med **−** och **+**. Tryck på **Kör 30**. Du kan släppa gasen helt.
+3. Bromsa i god tid, blinka och styr själv genom korsningen. När du släpper ratten i den nya gatans riktning hjälper bilen dig att räta upp kursen. Vid stora rattutslag sänks farten tillfälligt. Om farthållaren är på ökar bilen sedan farten igen till det valda målet.
+4. Tryck en gång på **Broms** för att bromsa till stillastående. Håll inne knappen för att bromsa hårdare. Tryck på **Kör** för att återuppta vald fart eller använd Gas.
+
+Styrhjälpen gör små korrigeringar i körfältet. Den kan tappa kursen vid vägdelningar, snäva kurvor eller otydliga körfält. Den styr inte undan för hinder. Du ansvarar själv för att välja väg och stanna i tid. Råd visas före vissa trafikljus, övergångsställen och korsningar. Stäng av Visa övningsråd för att öva utan ledtrådar. Anmärkningarna fungerar även utan råd.
+
+## Reglage
+
 Dra ratten i sidled med vänster tumme. Nära mitten styr du med små utslag. När du släpper återgår ratten mjukt till mitten. Vid hög fart minskar styrutslaget. Du kan välja de tidigare styrpilarna i Inställningar. De små gröna pilarna är blinkers.
 
 **Välj fart direkt.** När bilen står stilla visar knappen Kör den hastighet som bilen kan accelerera till. Ändra med − eller + och tryck på exempelvis Kör 30. Bilen accelererar mjukt till 30 km/h och håller sedan farten utan att du behöver hålla inne Gas. Den gröna knappen visar vald fart och hastighetsmätaren visar aktuell fart. Du kan justera målet med − och + även under körning.
@@ -16,7 +29,7 @@ Svep åt sidan på vägen och håll kvar för att se korsande trafik. Kör i lig
 
 ## Fristående fil för dator
 
-Öppna filen Stockholm.html i en aktuell webbläsare med WebGL 2. Den fungerar utan nätverk. Vid start står bilen på Fleminggatan, strax före ett obevakat övergångsställe. Håll in mellanslag för att vänta medan fotgängaren går över. När personen har passerat kan du släppa bromsen och gasa.
+Öppna filen Stockholm.html i en aktuell webbläsare med WebGL 2. Den fungerar utan nätverk. Vid start står bilen på Fleminggatan, strax före ett obevakat övergångsställe. Tryck på mellanslag för att vänta medan fotgängaren går över. Kontrollera sedan vägen innan du startar med F eller W.
 
 | Kommando | Funktion |
 | --- | --- |

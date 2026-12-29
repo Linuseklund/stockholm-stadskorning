@@ -1,4 +1,4 @@
-import {thumbSteer,selectedSpeed,adjustSpeed,releaseGas} from './controls.js'
+import {thumbSteer,selectedSpeed,adjustSpeed,releaseGas,pressBrake} from './controls.js'
 import {installSection,attachInstaller,portrait} from './mobile.js'
 import '@fontsource-variable/inter'
 import './style.css'
@@ -48,6 +48,7 @@ function preference(key,fallback){
 function save(key,value){
  try{localStorage.setItem('stad.'+key,JSON.stringify(value))}catch{}
 }
+g.training=preference('training',true)
 g.assist=preference('assist',true)
 g.autoHold=preference('autoHold',true)
 $('hud').classList.toggle('arrow-mode',preference('arrows',false))
@@ -66,7 +67,21 @@ function changeTarget(direction){
 cruise.onclick=toggleHold
 $('slower').onclick=()=>changeTarget(-1)
 $('faster').onclick=()=>changeTarget(1)
+const coach=$('coach'),brake=document.querySelector('[data-key="Space"]')
+function updateCoach(){
+ let hint=g.hint
+ if(!g.running&&/^(Vänta|Rött)/.test(hint))hint+=' · Tryck på '+(matchMedia('(pointer:coarse),(max-width:810px)').matches?'Broms':'mellanslag')
+ if(!hint&&g.v===0&&!g.cruise&&!g.metres)hint='Välj fart med − och + · Tryck på Kör'
+ if(!g.training||quiet)hint=''
+ if(coach.lastElementChild.textContent!==hint){
+  coach.lastElementChild.textContent=hint
+  coach.hidden=!hint
+ }
+ const label=g.stopping?'Stannar':'Broms'
+ if(brake.textContent!==label)brake.textContent=label
+}
 function update(){
+ updateCoach()
  const v=round(abs(g.v)*3.6),flash=g.elapsed%.8<.42
  const target=selectedSpeed(g)
  const label=g.cruise?target+' km/h':'Kör '+target
@@ -121,12 +136,14 @@ function session(){
  $('new').onclick=()=>{drive.restart();close();toast('Nytt körpass','','reset')}
 }
 function settings(){
- open('Inställningar', '<label class="row"><span>Håll farten när jag släpper gasen<small>Aktiveras från 5 km/h. Bromsa eller tryck på den gröna fartknappen för att avbryta.</small></span><input type="checkbox" id="autoHold" '+(g.autoHold?'checked':'')+'></label>'+
+ open('Inställningar', '<label class="row"><span>Övningsläge<small>Bilen hjälper dig hålla körfältet när du släpper ratten och saktar in när du svänger kraftigt. Tryck en gång på Broms för att stanna eller håll inne för att bromsa hårdare. Du väljer väg och bromsar själv för trafiken.</small></span><input type="checkbox" id="training" '+(g.training?'checked':'')+'></label>'+
+ '<label class="row"><span>Håll farten när jag släpper gasen<small>Aktiveras från 5 km/h. Bromsa eller tryck på den gröna fartknappen för att avbryta.</small></span><input type="checkbox" id="autoHold" '+(g.autoHold?'checked':'')+'></label>'+
  '<label class="row"><span>Fartbegränsare<small>Begränsar gas och farthållare till kartans hastighetsgräns där den är känd.</small></span><input type="checkbox" id="assist" '+(g.assist?'checked':'')+'></label>'+
  '<div class="touchGuide"><label class="row">Styr med pilar i stället för ratt<input type="checkbox" id="arrows" '+($('hud').classList.contains('arrow-mode')?'checked':'')+'></label></div>'+
- '<small>Välj hastighet med − och + och tryck på Kör. Under körningen kan du justera farten med samma knappar. Du behöver själv bromsa inför korsningar, köer och lägre hastighetsgränser.</small><h3>App</h3>'+installSection()+'<label class="row">Visa övningsråd<input type="checkbox" id="advice" '+(!quiet?'checked':'')+'></label><label class="row">Visa tangenttips<input type="checkbox" id="hints" '+(!$('help').hidden?'checked':'')+'></label><div class="touchGuide"><h3>Kör med två tummar</h3><small>Dra ratten i sidled med vänster tumme och håll inne Gas med höger. Släpp ratten så rätas hjulen ut. De små gröna pilarna slår på och av blinkers. Stanna med Broms innan du backar. Dra på vägen för att titta åt sidan, släpp för att titta framåt.</small></div><h3>Tangentbord</h3>'+
+ '<small>Välj hastighet med − och + och tryck på Kör. Under körningen kan du justera farten med samma knappar. Du behöver själv bromsa inför korsningar, köer och lägre hastighetsgränser.</small><h3>App</h3>'+installSection()+'<label class="row">Visa övningsråd<input type="checkbox" id="advice" '+(!quiet?'checked':'')+'></label><label class="row">Visa tangenttips<input type="checkbox" id="hints" '+(!$('help').hidden?'checked':'')+'></label><div class="touchGuide"><h3>Kör med två tummar</h3><small>Tryck på Kör och dra ratten i sidled med vänster tumme. Släpp ratten efter svängen. Med övningsläget på får du hjälp att räta upp bilen. De små gröna pilarna slår på och av blinkers. Stanna med Broms innan du backar. Dra på vägen för att titta åt sidan, släpp för att titta framåt.</small></div><h3>Tangentbord</h3>'+
  [['Kör och styr','W A S D / piltangenter'],['Bromsa till stopp','Mellanslag'],['Starta eller pausa farthållaren','F'],['Ändra vald fart','− / +'],['Backa från stillastående','S / ↓'],['Blinka vänster / höger','Q / E'],['Titta vänster / höger / bakåt','Z / X / B'],['Byt kamera','C'],['Karta och startplats','M'],['Tillbaka på vägen','R'],['Paus och anmärkningar','Esc / P']].map(([a,b])=>'<div class="row">'+a+'<span>'+b+'</span></div>').join('')+
- '<h3>Så fungerar bedömningen</h3><small>Simulatorn kontrollerar hastighet där gränsen är känd, rött ljus, stopplikt, enkelriktning, kollisioner och vissa situationer med väjningsplikt, även vid övergångsställen. Håll in bromsen för att låta tiden gå medan bilen står still. Blinkers och placering ger övningsråd. Anmärkningarna följer simuleringen och motsvarar ingen officiell bedömning.</small><h3>Om kartan</h3><small>Gator och hus bygger på <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bidragsgivare, ODbL</a> via BBBike. <a id="download" href="/city.json" download="Stockholm-ODbL.json">Hämta kartdata</a>. Hastighetsskyltar och förbud mot infart placeras utifrån vägdata. Skyltar kan saknas eller vara felplacerade. Signalfaser, trafik, byggnaders utseende och körfält är simulerade. Broar och korsningar är förenklade, tunnlar utelämnade. Följ alltid skyltningen på plats.</small>'+btn('ok','Tillbaka till körningen'))
+ '<h3>Så fungerar bedömningen</h3><small>Simulatorn kontrollerar hastighet där gränsen är känd, rött ljus, stopplikt, enkelriktning, kollisioner och vissa situationer med väjningsplikt, även vid övergångsställen. Tryck på bromsen för att vänta vid start. I övningsläget får du korta råd före vissa trafiksituationer. Blinkers och placering ger övningsråd. Anmärkningarna följer simuleringen och motsvarar ingen officiell bedömning.</small><h3>Om kartan</h3><small>Gator och hus bygger på <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bidragsgivare, ODbL</a> via BBBike. <a id="download" href="/city.json" download="Stockholm-ODbL.json">Hämta kartdata</a>. Hastighetsskyltar och förbud mot infart placeras utifrån vägdata. Skyltar kan saknas eller vara felplacerade. Signalfaser, trafik, byggnaders utseende och körfält är simulerade. Broar och korsningar är förenklade, tunnlar utelämnade. Följ alltid skyltningen på plats.</small>'+btn('ok','Tillbaka till körningen'))
+ $('training').onchange=e=>{g.training=e.target.checked;save('training',g.training)}
  $('autoHold').onchange=e=>{g.autoHold=e.target.checked;save('autoHold',g.autoHold);g.cruise=0}
  $('assist').onchange=e=>{g.assist=e.target.checked;save('assist',g.assist);g.cruise=0}
  $('arrows').onchange=e=>{const on=e.target.checked;$('hud').classList.toggle('arrow-mode',on);save('arrows',on)}
@@ -183,7 +200,9 @@ function press(code){
  if(code=='KeyR')return reset()
  if(!['KeyQ','KeyE','ArrowUp','ArrowDown','ArrowRight','ArrowLeft','KeyW','KeyS','KeyA','KeyD','Space','KeyZ','KeyX','KeyB'].includes(code))return
  g.running=true
- if(['KeyW','ArrowUp','KeyS','ArrowDown','Space'].includes(code)){
+ if(code==='Space')pressBrake(g)
+ if(['KeyW','ArrowUp','KeyS','ArrowDown'].includes(code)){
+  g.stopping=false
   g.cruise=0;g.preset=0
  }
  if(code=='KeyQ'||code=='KeyE')drive.blink(code=='KeyQ'?-1:1)

@@ -1,3 +1,4 @@
+import {course} from './guidance.js'
 import {advance,toggleCruise} from './controls.js'
 import {pedestrian} from './walker.js'
 import {min,max,sin,cos,abs,hypot,PI,clamp,round,near,place,phase,lane} from './city.js'
@@ -18,15 +19,16 @@ export function local(city,x,z,key,r=1){
  return out
 }
 export function createDrive(city,notify){
- const g={assist:true,autoHold:true,elapsed:0,metres:0,events:[],cam:0,signal:0,look:0,keys:new Set(),running:false,traffic:[],v:0}
+ const g={training:true,assist:true,autoHold:true,elapsed:0,metres:0,events:[],cam:0,signal:0,look:0,keys:new Set(),running:false,traffic:[],v:0}
  let flags={},timers={},passed=new Map(),route=[],lastSafe,turn=0,lastBlink=0,lastSteer=0,overspeed=false
  function teleport(n){
   if(!n)return
   let {s,t}=n
-  Object.assign(g,place(s,t,lane(s)),{v:0,steer:0,throttle:0,keySteer:0,wheel:null,cruise:0,preset:0,signal:0,teleport:true,look:0,brake:false,spot:n,limit:s.speed,street:s.name||'Namnlös väg'})
+  Object.assign(g,place(s,t,lane(s)),{v:0,steer:0,throttle:0,keySteer:0,wheel:null,stopping:false,cruise:0,preset:0,signal:0,teleport:true,look:0,brake:false,spot:n,limit:s.speed,street:s.name||'Namnlös väg'})
   timers={};flags={};passed.clear();route=[];turn=0;lastBlink=0;lastSteer=g.a;overspeed=false
   g.keys.clear();lastSafe=n;g.traffic=[]
   spawn()
+  g.cue=null;signs(n)
  }
  function blink(s){g.signal=g.signal==s?0:s;turn=0;lastBlink=g.elapsed;lastSteer=g.a}
  function fault(code,title,detail,advice=false,cooldown=5){
@@ -80,9 +82,12 @@ export function createDrive(city,notify){
   g.traffic=g.traffic.filter(b=>!b.finished&&hypot(g.x-b.x,g.z-b.z)<174)
   if(g.traffic.length<6&&Math.floor(g.elapsed)!=Math.floor(g.elapsed-dt))spawn()
  }
- function signs(n,dt){
-  g.upcoming=null
-  for(let m of local(city,g.x,g.z,'signs')){
+ function signs(n){
+  const previous=g.cue
+  g.cue=null;g.hint=''
+  let nearest=Infinity
+  const nearby=local(city,g.x,g.z,'signs')
+  for(let m of nearby){
    let dx=m.px-g.x,dz=m.pz-g.z
    if(abs(dx)>45||abs(dz)>45||cos(g.a-m.a)<.59)continue
    let ahead=dx*sin(m.a)-dz*cos(m.a)-2.15,side=-(dx*cos(m.a)+dz*sin(m.a))
@@ -91,11 +96,25 @@ export function createDrive(city,notify){
    let log=passed.get(m)||{prev:ahead,stopped:false}
    if(ahead>8)log.stopped=false
    if(ahead>=-.22&&ahead<=4&&abs(g.v)<.12)log.stopped=true
-   if(ahead>0&&(!g.upcoming||g.upcoming.ahead>ahead)&&['traffic_signals','stop','give_way','crossing'].includes(m.type))g.upcoming={m,ahead}
+   const walker=m.type==='crossing'&&(m.walker?m:nearby.find(v=>v.walker&&v.px===m.px&&v.pz===m.pz))
+   const crossing=walker&&pedestrian(walker,g.elapsed).active
+   // The cue and the assessment use the same sign, phase and pedestrian.
+   // Looking ahead should never mark the driver as stopped or issue a fault.
+   if(ahead>=0&&ahead<nearest&&(m===previous||ahead<max(16,g.v*1.6+g.v*g.v/8))&&g.v>=0){
+    let hint=''
+    if(crossing)hint=g.v>0?'Gående · Lämna företräde':'Vänta på den gående'
+    if(m.type==='traffic_signals'){
+     const light=phase(m,g.elapsed)
+     if(light===0||light===3)hint=g.v>0?'Rött ljus · Stanna före linjen':'Rött ljus · Vänta på grönt'
+     if(light===1)hint='Gult · Stanna om du kan göra det säkert'
+    }
+    if(m.type==='stop')hint=log.stopped?'Kontrollera korsande trafik':'Stopplikt · Stanna helt vid linjen'
+    if(m.type==='give_way')hint='Väjningsplikt · Kontrollera trafiken'
+    if(hint){g.cue=m;g.hint=hint;nearest=ahead}
+   }
    if(log.prev>=0&&ahead<0&&g.v>.1){
     if(m.type=='crossing'){
-     let walker=m.walker?m:local(city,m.px,m.pz,'signs').find(v=>v.walker&&v.px===m.px&&v.pz===m.pz)
-     if(walker&&pedestrian(walker,g.elapsed).active)fault('pedestrian','Missad väjningsplikt','Lämna företräde åt gående som går ut eller är på väg ut på övergångsstället.')
+     if(crossing)fault('pedestrian','Missad väjningsplikt','Lämna företräde åt gående som går ut eller är på väg ut på övergångsstället.')
     }
     if(m.type=='traffic_signals'&&[0,3].includes(phase(m,g.elapsed)))fault('red','Rött ljus','Stanna före stopplinjen och invänta grönt.',false,4)
     if(m.type=='stop'&&!log.stopped)fault('stop','Missad stopplikt','Stanna helt vid stopplinjen innan du kör vidare.')
@@ -112,7 +131,8 @@ export function createDrive(city,notify){
   if(!g.running)return
   g.elapsed+=dt
   const speed=abs(g.v),key=code=>g.keys.has(code)
-  const {motion,x:X,z:Z,a}=advance(g,dt)
+  const correction=g.training&&g.v>0&&!g.wheel&&!g.keySteer?course(city,g):0
+  const {motion,x:X,z:Z,a}=advance(g,dt,correction)
   let look=key('KeyZ')?-1.27:key('KeyX')?1.27:key('KeyB')?PI:0
   g.look+=(look-g.look)*min(1,dt*10)
   let n=city.closest(X,Z,a)
@@ -155,7 +175,7 @@ export function createDrive(city,notify){
    }
   }
   if(g.signal&&(turn>.65&&abs(g.steer)<.1||g.elapsed-lastBlink>18))g.signal=0
-  signs(n,dt)
+  signs(n)
  }
  return {g,tick,teleport,blink,toggleCruise:()=>toggleCruise(g),reset(){teleport(lastSafe)},restart(){g.elapsed=0;g.metres=0;g.events=[];g.running=false;teleport(g.spot)}}
 }

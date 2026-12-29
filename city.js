@@ -10,7 +10,7 @@ export const starts=[
  ['Fleminggatan','Kungsholmen',-1306,-154],
  ['Djurgårdsvägen','Djurgården',2110,534],
  ['Södra Blasieholmshamnen','Blasieholmen',870,390],
- ['Valhallavägen','Gärdet',1623,-1023],
+ ['Valhallavägen','Gärdet',1580,-969],
  ['Söder Mälarstrand','Södermalm',-1500,1341],
  ['Långholmsgatan','Hornstull',-1828,1716]
 ]
