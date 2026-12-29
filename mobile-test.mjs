@@ -18,7 +18,7 @@ try{
   await p.setViewportSize({width,height})
   await p.locator('#rotate').waitFor({state:'hidden'})
   await p.locator('#hud').waitFor()
-  const clipped=await p.locator('header button, #touch button, #speed, #map').evaluateAll(nodes=>nodes.filter(n=>{
+  const clipped=await p.locator('header button, #touch button, #speedControl button, #speed, #map').evaluateAll(nodes=>nodes.filter(n=>{
    const {x,y,right,bottom}=n.getBoundingClientRect()
    return x<0 || y<0 || right>innerWidth || bottom>innerHeight
   }).map(n=>n.id||n.dataset.key))
@@ -38,6 +38,30 @@ try{
  }))
  const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
  const [wheel,gas]=points
+ const scale=()=>p.evaluate(()=>visualViewport.scale)
+ const before=await scale()
+ const screen={x:390,y:170,id:0}
+ for(let i=0;i<2;i++){
+  await touch('touchStart',[screen])
+  await touch('touchEnd',[])
+ }
+ assert.equal(await scale(),before)
+ await p.tap('#slower')
+ await p.tap('#slower')
+ await p.waitForFunction(()=>document.querySelector('#cruise span').textContent==='Kör 30')
+ assert.equal(await p.locator('#number').textContent(),'0')
+ assert.equal(await scale(),1)
+ await p.tap('#cruise')
+ await p.waitForSelector('#cruise[aria-pressed=true]')
+ await p.waitForFunction(()=>document.querySelector('#number').textContent==='30')
+ await p.tap('#faster')
+ await p.waitForFunction(()=>document.querySelector('#number').textContent==='35')
+ await p.tap('#slower')
+ await p.waitForFunction(()=>document.querySelector('#number').textContent==='30')
+ assert.equal(await scale(),before)
+ console.log('Double tap and speed changes verified')
+ await p.tap('#restore')
+ await p.waitForFunction(()=>document.querySelector('#number').textContent==='0')
  await touch('touchStart',[wheel])
  await touch('touchMove',[{...wheel,x:wheel.x+20}])
  await p.waitForFunction(()=>parseFloat(document.querySelector('#rim').style.transform.split('(')[1])>3)
@@ -49,7 +73,6 @@ try{
  await touch('touchEnd',[])
  await p.waitForFunction(()=>document.querySelectorAll('#touch .held').length===0)
  console.log('Multi-touch verified',await p.locator('#number').textContent())
- await p.tap('#cruise')
  await p.waitForSelector('#cruise[aria-pressed=true]')
  const held=await p.locator('#cruise span').textContent();console.log('Cruising at',held)
  await p.waitForFunction(v=>document.querySelector('#number').textContent===v,held.split(' ')[0])

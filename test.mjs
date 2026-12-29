@@ -1,4 +1,4 @@
-import {advance,thumbSteer} from './controls.js'
+import {advance,thumbSteer,adjustSpeed,selectedSpeed,releaseGas} from './controls.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -62,24 +62,23 @@ test('Styrning, blinkers och backning',()=>{
  simulate(d,.8,'KeyW','KeyD');assert.ok(d.g.a>0);assert.equal(d.g.signal,1)
  simulate(d,2,'KeyS');assert.ok(d.g.v<0)
 })
-test('Gas planar ut mjukt vid känd gräns. Ingen automatisk fartökning vid släpp.',()=>{
+test('Gas planar ut mjukt vid känd gräns och bilen rullar fritt med automatiken avstängd',()=>{
  for(const limit of [30,40,50]){
   const g=road().g
-  g.limit=limit;g.keys.add('ArrowUp')
+  g.limit=limit;g.autoHold=false;g.keys.add('ArrowUp')
   for(let i=0;i<450;i++){
    const prev=g.v
    advance(g,.02)
    assert.ok(g.v>=prev && g.v*3.6<=limit+.001)
   }
   assert.equal(g.v,limit/3.6)
-  g.keys.clear()
+  g.keys.clear();releaseGas(g)
   for(let i=0;i<50;i++)advance(g,.02)
   assert.ok(g.v*3.6<limit&&g.v*3.6>limit-2)
  }
 })
 test('Farthållare fungerar utan gas och avbryts med broms, back eller återställning',()=>{
  const d=road(),g=d.g
- d.toggleCruise();assert.equal(g.cruise,0)
  simulate(d,2.4,'KeyW');d.toggleCruise()
  const selected=g.cruise
  assert.equal(selected,25)
@@ -130,4 +129,58 @@ test('Små kursändringar i 40 km/h och val av snäv sväng i låg fart',()=>{
  g.v=14
  const high=(advance(g,.02).a-g.a)
  assert.ok(low>high&&high>0)
+})
+
+test('Vald hastighet från stillastående kräver ett tryck på Kör och håller sedan jämn fart',()=>{
+ const d=road(),g=d.g
+ assert.equal(selectedSpeed(g),40)
+ adjustSpeed(g,-1);adjustSpeed(g,-1)
+ assert.equal(selectedSpeed(g),30)
+ assert.equal(g.cruise,0)
+ assert.equal(g.running,false)
+ d.toggleCruise()
+ assert.ok(g.running)
+ assert.equal(g.cruise,30)
+ d.tick(.02)
+ assert.ok(g.v>0&&g.v<1)
+ simulate(d,5)
+ assert.equal(g.v,30/3.6)
+ adjustSpeed(g,1)
+ simulate(d,2)
+ assert.equal(g.v,35/3.6)
+ adjustSpeed(g,1);adjustSpeed(g,1)
+ assert.equal(g.cruise,40)
+ simulate(d,2.2)
+ assert.equal(g.v,40/3.6)
+ d.toggleCruise();simulate(d,.3)
+ assert.ok(g.v<40/3.6)
+})
+test('Släppt gas håller farten tills föraren bromsar',()=>{
+ const d=road(),g=d.g
+ simulate(d,2.7,'ArrowUp')
+ const v=Math.round(g.v*3.6)
+ g.keys.clear();releaseGas(g)
+ assert.equal(g.cruise,v)
+ simulate(d,3)
+ assert.equal(g.v,v/3.6)
+ adjustSpeed(g,1)
+ assert.equal(g.cruise,30)
+ adjustSpeed(g,-1)
+ assert.equal(g.cruise,25)
+ simulate(d,2,'Space')
+ assert.equal(g.v,0);assert.equal(g.cruise,0)
+ simulate(d,1)
+ assert.equal(g.v,0)
+})
+test('Ingen automatisk start vid krypkörning, broms eller backning',()=>{
+ const d=road(),g=d.g
+ g.v=1;releaseGas(g);assert.equal(g.cruise,0)
+ g.v=5;g.keys.add('Space');releaseGas(g);d.toggleCruise()
+ assert.equal(g.cruise,0)
+ g.keys.clear();g.v=-2;d.toggleCruise();releaseGas(g)
+ assert.equal(g.cruise,0)
+ d.reset()
+ for(let i=0;i<20;i++)adjustSpeed(g,-1)
+ assert.equal(selectedSpeed(g),5)
+ assert.equal(g.v,0)
 })

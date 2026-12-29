@@ -6,9 +6,11 @@
 
 Dra ratten i sidled med vänster tumme. Nära mitten styr du med små utslag. När du släpper återgår ratten mjukt till mitten. Vid hög fart minskar styrutslaget. Du kan välja de tidigare styrpilarna i Inställningar. De små gröna pilarna är blinkers.
 
-**Håll jämn fart** genom att hålla inne Gas. Fartbegränsaren är på från start och planar ut accelerationen vid kartans hastighetsgräns där den är känd. Stäng av den i Inställningar för att öva på att reglera farten helt själv.
+**Välj fart direkt.** När bilen står stilla visar knappen Kör den hastighet som bilen kan accelerera till. Ändra med − eller + och tryck på exempelvis Kör 30. Bilen accelererar mjukt till 30 km/h och håller sedan farten utan att du behöver hålla inne Gas. Den gröna knappen visar vald fart och hastighetsmätaren visar aktuell fart. Du kan justera målet med − och + även under körning.
 
-**Håll fart** låser aktuell fart från 10 km/h, så att du kan släppa gasen. Tryck igen eller bromsa för att avbryta. Ett nytt tryck på gasen avbryter också farthållaren. Med fartbegränsaren aktiv sänks farthållarens inställning om kartans gräns blir lägre. Du behöver själv bromsa i tid före sänkta hastighetsgränser, kurvor och hinder. Farthållaren tar ingen hänsyn till framförvarande bilar eller trafikljus.
+**Släpp gasen för att hålla farten.** Från 5 km/h håller bilen automatiskt farten när du släpper Gas. Bromsa för att stänga av farthållaren eller tryck på den gröna fartknappen för att rulla fritt. Du kan stänga av automatiken i Inställningar.
+
+**Fartbegränsaren** är på från start och begränsar fartvalet utifrån kartans hastighetsgräns där den är känd. Om gränsen sänks minskar farten gradvis. Du behöver själv bromsa i tid före sänkta hastighetsgränser, kurvor och hinder. Farthållaren tar ingen hänsyn till framförvarande bilar eller trafikljus.
 
 Svep åt sidan på vägen och håll kvar för att se korsande trafik. Kör i liggande läge. När mobilen står upprätt pausas körningen. Stäng av rotationslåset om mobilen inte växlar läge automatiskt.
 
@@ -20,7 +22,8 @@ Svep åt sidan på vägen och håll kvar för att se korsande trafik. Kör i lig
 | --- | --- |
 | W A S D eller piltangenter | Gas, styrning, broms och backning |
 | Mellanslag | Bromsa och stå still |
-| F | Håll aktuell fart eller koppla ur farthållaren |
+| F | Starta eller pausa farthållaren |
+| − / + | Sänk eller höj vald hastighet |
 | Q / E | Blinka vänster / höger. Tryck igen för att avbryta |
 | C | Växla mellan tre kameror |
 | Z / X / B | Titta åt vänster, höger eller bakåt |

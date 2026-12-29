@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="sv">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Stadskörning · Stockholm</title><meta name="theme-color" content="#102131">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><title>Stadskörning · Stockholm</title><meta name="theme-color" content="#102131">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Stadskörning">
@@ -44,11 +44,14 @@
  <em></em><span><kbd>Space</kbd> Bromsa</span>
  <em></em><span><kbd>R</kbd> Återställ</span>
 </button>
-<button id="cruise" class="glass" aria-pressed="false" title="Farthållare (F)">
- <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-  <path d="M4 19a10 10 0 1 1 16 0M5 10l1 .5m6-6v1.6m6 3.4-6 6"/><circle cx="12" cy="15.5" r="1.7" fill="currentColor"/>
- </svg><span>Håll fart</span>
-</button>
+<div class="glass" id="speedControl" role="group" aria-label="Farthållare">
+ <button id="slower" aria-label="Sänk vald fart">−</button>
+ <button id="cruise" aria-pressed="false" title="Starta eller pausa farthållaren (F)">
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h3v12H3zm7 0h3v12h-3z"/></svg>
+  <span>Kör 40</span>
+ </button>
+ <button id="faster" aria-label="Höj vald fart">+</button>
+</div>
 <div id="touch">
  <button id="wheel" aria-label="Ratt. Dra åt vänster eller höger för att styra.">
   <svg width="150" height="150" viewBox="0 0 160 160" aria-hidden="true">

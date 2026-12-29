@@ -63,3 +63,14 @@ if(document.fullscreenEnabled && screen.orientation?.lock){
  }
  document.addEventListener('fullscreenchange',()=>fullscreen.hidden=!!document.fullscreenElement)
 }
+
+// Safari can still start a browser gesture in standalone mode. Keep native
+// scrolling in dialogs and let the driving controls handle simultaneous taps.
+for(const type of ['gesturestart','gesturechange','dblclick']){
+ document.addEventListener(type,event=>{
+  if(!event.target.closest('input,textarea'))event.preventDefault()
+ },{passive:false})
+}
+document.addEventListener('touchend',event=>{
+ if(event.target.closest('#view,#touch [data-key],#wheel'))event.preventDefault()
+},{passive:false})

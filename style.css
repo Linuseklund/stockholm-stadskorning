@@ -6,7 +6,7 @@ body{margin:0;overflow:hidden;background:#bdd8ea}
 main{pointer-events:none;background:linear-gradient(180deg,#06152225,transparent 17%,transparent 62%,#09131f50)}
 button,input,select{font:inherit;color:inherit;border:0}
 button{pointer-events:auto;background:none;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .16s,transform .16s;touch-action:none}
-button:active{transform:scale(.96)}
+button:active{filter:brightness(.88)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 i,svg{display:block;flex-shrink:0}
 .glass,#map,#pause,#touch button,#toast{background:var(--glass);box-shadow:0 4px 16px #0e162a24,inset 0 0 0 1px #ffffff20;backdrop-filter:blur(16px);border-radius:18px}
@@ -210,10 +210,14 @@ input{-webkit-user-select:text}
  #touch .drive button{height:45px}
  #touch .turns button{height:35px}
 }
-#cruise{position:absolute;bottom:calc(var(--gap) + var(--dial) + 10px);right:var(--gap);height:43px;min-width:110px;gap:7px;padding:0 12px;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
-#cruise svg{color:var(--mint)}
-#cruise[aria-pressed=true]{color:#102131;background:var(--mint)}
-#cruise[aria-pressed=true] svg{color:inherit}
+#speedControl{position:absolute;bottom:calc(var(--gap) + var(--dial) + 10px);right:var(--gap);display:flex;align-items:center;height:46px;border-radius:14px;pointer-events:auto;font-variant-numeric:tabular-nums}
+#speedControl button{height:100%;width:46px;border-radius:13px;font-size:23px;font-weight:500;line-height:1}
+#speedControl button:disabled{opacity:.42;cursor:default}
+#speedControl button:active:not(:disabled){background:#ffffff30}
+#speedControl #cruise{width:98px;height:calc(100% - 6px);gap:4px;padding:0 4px;font-size:14px;font-weight:710;background:#ffffff16;border-radius:10px;color:var(--mint)}
+#cruise svg{display:none}
+#speedControl #cruise[aria-pressed=true]{color:#102131;background:var(--mint)}
+#cruise[aria-pressed=true] svg{display:block}
 #limit.capped{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--mint)}
 #wheel{display:none}
 #rim{transform-origin:80px 80px}
@@ -226,7 +230,9 @@ input{-webkit-user-select:text}
  #touch .turns [data-key]{position:absolute;bottom:0;left:calc(var(--wheel) + 10px);width:45px;height:44px}
  #touch .turns [data-key=KeyQ]{bottom:51px}
  #touch .turns #restore{height:42px}
- #cruise{right:calc(var(--safe-right) + 52px);bottom:calc(var(--base) + 70px);height:42px;border-radius:14px}
+ #speedControl{right:calc(var(--safe-right) + 52px);bottom:calc(var(--base) + 70px);height:42px}
+ #speedControl button{width:43px}
+ #speedControl #cruise{width:89px;font-size:13px}
  #map{bottom:calc(var(--base) + var(--wheel) + 22px)}
  #credit{bottom:calc(var(--base) + var(--wheel) + 9px)}
  #speed{bottom:calc(var(--base) + 124px)}
@@ -235,13 +241,13 @@ input{-webkit-user-select:text}
  .arrow-mode #touch .turns [data-key]{position:static;width:var(--step)}
 }
 @media(orientation:landscape) and (max-height:560px){
- #cruise{bottom:calc(var(--base) + 59px)}
+ #speedControl{bottom:calc(var(--base) + 59px)}
  #speed{bottom:calc(var(--base) + 111px)}
 }
 @media(orientation:landscape) and (max-height:340px){
  :root{--wheel:105px}
- #touch .turns #restore,#cruise{height:37px}
- #cruise{bottom:calc(var(--base) + 53px)}
+ #touch .turns #restore,#speedControl{height:37px}
+ #speedControl{bottom:calc(var(--base) + 53px)}
  #speed{bottom:calc(var(--base) + 97px)}
 }
 @media (orientation:landscape) and (max-height:300px){
@@ -250,4 +256,13 @@ input{-webkit-user-select:text}
  #touch .turns [data-key=KeyQ]{bottom:45px}
  #map i{width:22px;height:22px;right:4px;bottom:4px}
  #map b{font-size:10px;width:18px;height:18px;top:3px;left:3px}
+}
+
+/* Keep taps on the driving surface from triggering browser zoom or text resizing. */
+html,body,#view,#hud,#touch,#speedControl{touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#modal,#modal button,#modal input{touch-action:pan-y}
+#modal input[type=text],#search{font-size:16px}
+@media (max-width:680px) and (orientation:landscape){
+ #speedControl button{width:38px}
+ #speedControl #cruise{width:84px;font-size:12px}
 }

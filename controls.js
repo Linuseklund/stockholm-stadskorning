@@ -10,10 +10,39 @@ export function thumbSteer(dx,travel){
  return Math.sign(dx)*t*(.33+.67*t)
 }
 
+const maxCruise=g=>g.assist&&g.limit>0?min(110,g.limit):110
+const requestedSpeed=g=>g.v*3.6>=5?Math.round(g.v*3.6):g.limit>0?g.limit:10
+const braking=g=>g.keys.has('Space')||g.keys.has('KeyS')||g.keys.has('ArrowDown')
+
+export function selectedSpeed(g){
+ return min(g.cruise||g.preset||requestedSpeed(g),maxCruise(g))
+}
+
+// Pick a speed without moving until the driver explicitly presses Kör.
+// While cruise is active, step to the next round 5 km/h in either direction.
+export function adjustSpeed(g,direction){
+ const v=selectedSpeed(g)
+ const next=direction>0?Math.floor(v/5)*5+5:Math.ceil(v/5)*5-5
+ const target=min(maxCruise(g),max(5,next))
+ if(g.cruise)g.cruise=target
+ else g.preset=target
+}
+
 export function toggleCruise(g){
  if(g.cruise){g.cruise=0;return}
- if(g.v*3.6<10||g.brake)return
- g.cruise=Math.min(Math.round(g.v*3.6),g.assist&&g.limit>0?g.limit:112)
+ if(g.v<0||braking(g))return
+ g.cruise=selectedSpeed(g)
+ g.preset=0
+ g.running=true
+}
+
+// Only a deliberate pedal release should latch speed. Interrupted touches,
+// blur, opening a menu or changing orientation must never engage cruise.
+export function releaseGas(g){
+ if(!g.autoHold||g.cruise||g.v*3.6<5||braking(g)||g.brake)return
+ if(g.keys.has('KeyW')||g.keys.has('ArrowUp'))return
+ g.cruise=min(Math.round(g.v*3.6),maxCruise(g))
+ g.preset=0
 }
 
 // Speed in m/s except for posted and selected speeds (km/h).
@@ -22,9 +51,9 @@ export function advance(g,dt){
  const gas=key('KeyW','ArrowUp'),back=key('KeyS','ArrowDown'),stop=g.keys.has('Space')
  const speed=abs(g.v),prior=g.v
  g.brake=stop||(back&&prior>0)||(gas&&prior<0)
- if(back||stop||prior<=0)g.cruise=0
+ if(back||stop||prior<0)g.cruise=0
  const limit=g.assist&&g.limit>0?g.limit/3.6:31
- if(g.cruise&&g.assist&&g.limit>0)g.cruise=min(g.cruise,g.limit)
+ if(g.cruise)g.cruise=min(g.cruise,maxCruise(g))
 
  if(g.brake){
   g.throttle=0
@@ -36,7 +65,7 @@ export function advance(g,dt){
   // Ease off in the last few km/h, never jump when the posted limit drops.
   const target=g.cruise?g.cruise/3.6:limit
   const gap=target-prior
-  const accel=min(g.cruise?1.25:max(1,3.55-speed*.115),max(.3,gap*1.6))
+  const accel=min(g.cruise?2.45:max(1,3.55-speed*.115),max(.3,gap*1.6))
   g.throttle=approach(g.throttle, gap>0?accel:0,dt*11)
   g.v=gap>=0?min(target,prior+g.throttle*dt):max(target,prior-1.65*dt)
  }else{

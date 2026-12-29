@@ -18,12 +18,12 @@ export function local(city,x,z,key,r=1){
  return out
 }
 export function createDrive(city,notify){
- const g={assist:true,elapsed:0,metres:0,events:[],cam:0,signal:0,look:0,keys:new Set(),running:false,traffic:[],v:0}
+ const g={assist:true,autoHold:true,elapsed:0,metres:0,events:[],cam:0,signal:0,look:0,keys:new Set(),running:false,traffic:[],v:0}
  let flags={},timers={},passed=new Map(),route=[],lastSafe,turn=0,lastBlink=0,lastSteer=0,overspeed=false
  function teleport(n){
   if(!n)return
   let {s,t}=n
-  Object.assign(g,place(s,t,lane(s)),{v:0,steer:0,throttle:0,keySteer:0,wheel:null,cruise:0,signal:0,teleport:true,look:0,brake:false,spot:n,limit:s.speed,street:s.name||'Namnlös väg'})
+  Object.assign(g,place(s,t,lane(s)),{v:0,steer:0,throttle:0,keySteer:0,wheel:null,cruise:0,preset:0,signal:0,teleport:true,look:0,brake:false,spot:n,limit:s.speed,street:s.name||'Namnlös väg'})
   timers={};flags={};passed.clear();route=[];turn=0;lastBlink=0;lastSteer=g.a;overspeed=false
   g.keys.clear();lastSafe=n;g.traffic=[]
   spawn()

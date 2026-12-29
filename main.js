@@ -1,4 +1,4 @@
-import {thumbSteer} from './controls.js'
+import {thumbSteer,selectedSpeed,adjustSpeed,releaseGas} from './controls.js'
 import {installSection,attachInstaller,portrait} from './mobile.js'
 import '@fontsource-variable/inter'
 import './style.css'
@@ -49,19 +49,33 @@ function save(key,value){
  try{localStorage.setItem('stad.'+key,JSON.stringify(value))}catch{}
 }
 g.assist=preference('assist',true)
+g.autoHold=preference('autoHold',true)
 $('hud').classList.toggle('arrow-mode',preference('arrows',false))
 function toggleHold(){
+ if(g.v<0||g.keys.has('ArrowDown')||g.keys.has('KeyS')||g.keys.has('Space')){
+  toast(g.v<0?'Stanna innan du kör framåt':'Släpp bromsen först','','timer')
+  return
+ }
  drive.toggleCruise()
- if(!g.cruise&&(g.v*3.6<10||g.brake))toast('Gasa till minst 10 km/h först','','timer')
+ dirty=true
+}
+function changeTarget(direction){
+ adjustSpeed(g,direction)
  dirty=true
 }
 cruise.onclick=toggleHold
+$('slower').onclick=()=>changeTarget(-1)
+$('faster').onclick=()=>changeTarget(1)
 function update(){
  const v=round(abs(g.v)*3.6),flash=g.elapsed%.8<.42
- const label=g.cruise?g.cruise+' km/h':'Håll fart'
- if(cruise.lastElementChild.textContent!==label){
+ const target=selectedSpeed(g)
+ const label=g.cruise?target+' km/h':'Kör '+target
+ if(cruise.lastElementChild.textContent!==label||dirty){
   cruise.lastElementChild.textContent=label
   cruise.setAttribute('aria-pressed',String(!!g.cruise))
+  cruise.setAttribute('aria-label',g.cruise?'Pausa farthållaren, '+target+' km/h':'Kör i '+target+' km/h')
+  $('slower').disabled=target<=5
+  $('faster').disabled=target>=(g.assist&&g.limit>0?min(110,g.limit):110)
  }
  $('rim').style.transform='rotate('+(g.steer*146)+'deg)'
  $('limit').classList.toggle('capped',g.assist&&g.limit>0&&g.v>0&&v===g.limit)
@@ -107,11 +121,13 @@ function session(){
  $('new').onclick=()=>{drive.restart();close();toast('Nytt körpass','','reset')}
 }
 function settings(){
- open('Inställningar', '<label class="row"><span>Fartbegränsare<small>Håll Gas för att hålla kartans hastighetsgräns där den är känd.</small></span><input type="checkbox" id="assist" '+(g.assist?'checked':'')+'></label>'+
+ open('Inställningar', '<label class="row"><span>Håll farten när jag släpper gasen<small>Aktiveras från 5 km/h. Bromsa eller tryck på den gröna fartknappen för att avbryta.</small></span><input type="checkbox" id="autoHold" '+(g.autoHold?'checked':'')+'></label>'+
+ '<label class="row"><span>Fartbegränsare<small>Begränsar gas och farthållare till kartans hastighetsgräns där den är känd.</small></span><input type="checkbox" id="assist" '+(g.assist?'checked':'')+'></label>'+
  '<div class="touchGuide"><label class="row">Styr med pilar i stället för ratt<input type="checkbox" id="arrows" '+($('hud').classList.contains('arrow-mode')?'checked':'')+'></label></div>'+
- '<small>Tryck på Håll fart från 10 km/h för att behålla nuvarande hastighet. Bromsa eller tryck igen för att avbryta. Du behöver själv bromsa inför korsningar, köer och lägre hastighetsgränser.</small><h3>App</h3>'+installSection()+'<label class="row">Visa övningsråd<input type="checkbox" id="advice" '+(!quiet?'checked':'')+'></label><label class="row">Visa tangenttips<input type="checkbox" id="hints" '+(!$('help').hidden?'checked':'')+'></label><div class="touchGuide"><h3>Kör med två tummar</h3><small>Dra ratten i sidled med vänster tumme och håll inne Gas med höger. Släpp ratten så rätas hjulen ut. De små gröna pilarna slår på och av blinkers. Stanna med Broms innan du backar. Dra på vägen för att titta åt sidan, släpp för att titta framåt.</small></div><h3>Tangentbord</h3>'+
- [['Kör och styr','W A S D / piltangenter'],['Bromsa till stopp','Mellanslag'],['Håll fart / avbryt','F'],['Backa från stillastående','S / ↓'],['Blinka vänster / höger','Q / E'],['Titta vänster / höger / bakåt','Z / X / B'],['Byt kamera','C'],['Karta och startplats','M'],['Tillbaka på vägen','R'],['Paus och anmärkningar','Esc / P']].map(([a,b])=>'<div class="row">'+a+'<span>'+b+'</span></div>').join('')+
+ '<small>Välj hastighet med − och + och tryck på Kör. Under körningen kan du justera farten med samma knappar. Du behöver själv bromsa inför korsningar, köer och lägre hastighetsgränser.</small><h3>App</h3>'+installSection()+'<label class="row">Visa övningsråd<input type="checkbox" id="advice" '+(!quiet?'checked':'')+'></label><label class="row">Visa tangenttips<input type="checkbox" id="hints" '+(!$('help').hidden?'checked':'')+'></label><div class="touchGuide"><h3>Kör med två tummar</h3><small>Dra ratten i sidled med vänster tumme och håll inne Gas med höger. Släpp ratten så rätas hjulen ut. De små gröna pilarna slår på och av blinkers. Stanna med Broms innan du backar. Dra på vägen för att titta åt sidan, släpp för att titta framåt.</small></div><h3>Tangentbord</h3>'+
+ [['Kör och styr','W A S D / piltangenter'],['Bromsa till stopp','Mellanslag'],['Starta eller pausa farthållaren','F'],['Ändra vald fart','− / +'],['Backa från stillastående','S / ↓'],['Blinka vänster / höger','Q / E'],['Titta vänster / höger / bakåt','Z / X / B'],['Byt kamera','C'],['Karta och startplats','M'],['Tillbaka på vägen','R'],['Paus och anmärkningar','Esc / P']].map(([a,b])=>'<div class="row">'+a+'<span>'+b+'</span></div>').join('')+
  '<h3>Så fungerar bedömningen</h3><small>Simulatorn kontrollerar hastighet där gränsen är känd, rött ljus, stopplikt, enkelriktning, kollisioner och vissa situationer med väjningsplikt, även vid övergångsställen. Håll in bromsen för att låta tiden gå medan bilen står still. Blinkers och placering ger övningsråd. Anmärkningarna följer simuleringen och motsvarar ingen officiell bedömning.</small><h3>Om kartan</h3><small>Gator och hus bygger på <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bidragsgivare, ODbL</a> via BBBike. <a id="download" href="/city.json" download="Stockholm-ODbL.json">Hämta kartdata</a>. Hastighetsskyltar och förbud mot infart placeras utifrån vägdata. Skyltar kan saknas eller vara felplacerade. Signalfaser, trafik, byggnaders utseende och körfält är simulerade. Broar och korsningar är förenklade, tunnlar utelämnade. Följ alltid skyltningen på plats.</small>'+btn('ok','Tillbaka till körningen'))
+ $('autoHold').onchange=e=>{g.autoHold=e.target.checked;save('autoHold',g.autoHold);g.cruise=0}
  $('assist').onchange=e=>{g.assist=e.target.checked;save('assist',g.assist);g.cruise=0}
  $('arrows').onchange=e=>{const on=e.target.checked;$('hud').classList.toggle('arrow-mode',on);save('arrows',on)}
  attachInstaller()
@@ -160,21 +176,28 @@ function press(code){
  if(modal.open||portrait.matches)return
  if(code=='Escape'||code=='KeyP')return session()
  if(code=='KeyF')return toggleHold()
+ if(code=='NumpadAdd')return changeTarget(1)
+ if(code=='NumpadSubtract')return changeTarget(-1)
  if(code=='KeyC')return $('camera').click()
  if(code=='KeyM')return locations()
  if(code=='KeyR')return reset()
  if(!['KeyQ','KeyE','ArrowUp','ArrowDown','ArrowRight','ArrowLeft','KeyW','KeyS','KeyA','KeyD','Space','KeyZ','KeyX','KeyB'].includes(code))return
  g.running=true
- if(['KeyW','ArrowUp','KeyS','ArrowDown','Space'].includes(code))g.cruise=0
+ if(['KeyW','ArrowUp','KeyS','ArrowDown','Space'].includes(code)){
+  g.cruise=0;g.preset=0
+ }
  if(code=='KeyQ'||code=='KeyE')drive.blink(code=='KeyQ'?-1:1)
  g.keys.add(code)
 }
 addEventListener('keydown',e=>{
  if(modal.open||e.altKey||e.ctrlKey||e.metaKey)return
  if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault()
- if(!e.repeat)press(e.code)
+ if(!e.repeat)press(e.key=='+'?'NumpadAdd':e.key=='-'?'NumpadSubtract':e.code)
 })
-addEventListener('keyup',e=>g.keys.delete(e.code))
+function releaseKey(code,normal){
+ if(g.keys.delete(code)&&normal&&(code=='KeyW'||code=='ArrowUp'))releaseGas(g)
+}
+addEventListener('keyup',e=>releaseKey(e.code,true))
 const touches=new Map()
 function release(event){
  const b=touches.get(event.pointerId)
@@ -182,7 +205,7 @@ function release(event){
  touches.delete(event.pointerId)
  if(![...touches.values()].includes(b)){
   b.classList.remove('held')
-  g.keys.delete(b.dataset.key)
+  releaseKey(b.dataset.key,event.type==='pointerup')
  }
 }
 for(let b of document.querySelectorAll('[data-key]')){
