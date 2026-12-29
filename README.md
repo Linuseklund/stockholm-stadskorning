@@ -4,7 +4,7 @@
 
 Öppna den publicerade adressen i Safari på iPhone eller Chrome på Android. På iPhone väljer du Dela → Lägg till på hemskärmen. På Android använder du Installera app eller Lägg till på startskärmen i menyn. Öppna appen från hemskärmen med nätverk första gången och vänta tills Inställningar visar ”Klar för offlinekörning”. Om du rensar webbläsarens lagring behöver du ansluta igen.
 
-Styr med de stora pilarna, blinka med de små gröna pilarna och håll in Gas eller Broms. Svep åt sidan på vägen och håll kvar för att se korsande trafik. Du kan köra i både stående och liggande läge.
+Styr med de stora pilarna, blinka med de små gröna pilarna och håll in Gas eller Broms. Svep åt sidan på vägen och håll kvar för att se korsande trafik. Kör i liggande läge. När mobilen står upprätt pausas körningen. Stäng av rotationslåset om mobilen inte växlar läge automatiskt.
 
 ## Fristående fil för dator
 

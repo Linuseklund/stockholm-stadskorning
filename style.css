@@ -184,3 +184,29 @@ input{-webkit-user-select:text}
  #credit{bottom:calc(var(--base) + 100px)}
  #touch .turns #restore{height:34px}
 }
+#rotate{display:none}
+@media (orientation:portrait) and (any-pointer:coarse){
+ #rotate{display:grid;place-items:center;position:fixed;inset:0;z-index:10;background:radial-gradient(ellipse at 50% 28%,#1b3d4d,#102131 70%);text-align:center}
+ #rotate>div{max-width:min(310px,85vw)}
+ #rotate svg{margin:0 auto 29px;color:var(--mint)}
+ #rotate h1{font-size:30px;letter-spacing:-1px;margin:0}
+ #rotate p{margin:12px auto 24px;font-size:17px;line-height:1.55;color:#d9e5ee;max-width:245px}
+ #rotate small{display:block;color:#a6bbc9;font-size:13px;line-height:1.55;max-width:260px;margin:20px auto 0}
+ #modal[open],#modal::backdrop,#view,#hud,#load{visibility:hidden}
+}
+@media (orientation:landscape) and (max-width:700px) and (pointer:coarse){
+ #location .pin{display:none}
+ #location strong,#location small{max-width:21vw}
+ #session{gap:4px;padding:0 10px}
+ #session em{margin:0 5px}
+ nav button,#pause{width:37px;height:40px}
+ #touch .drive button{width:55px}
+}
+@media (orientation:landscape) and (max-height:340px) and (pointer:coarse){
+ :root{--dial:87px;--map:98px}
+ #map{bottom:calc(var(--base) + 108px)}
+ #speed{bottom:calc(var(--base) + 98px)}
+ #credit{bottom:calc(var(--base) + 96px)}
+ #touch .drive button{height:45px}
+ #touch .turns button{height:35px}
+}

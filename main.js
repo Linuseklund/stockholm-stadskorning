@@ -1,4 +1,4 @@
-import {installSection,attachInstaller} from './mobile.js'
+import {installSection,attachInstaller,portrait} from './mobile.js'
 import '@fontsource-variable/inter'
 import './style.css'
 import {prepare,starts,district,near,round,abs,min,max,hypot} from './city.js'
@@ -129,7 +129,7 @@ $('settings').onclick=$('help').onclick=settings
 function reset(){drive.reset();toast('Bilen är tillbaka på vägen','','reset');dirty=true}
 $('restore').onclick=reset
 function press(code){
- if(modal.open)return
+ if(modal.open||portrait.matches)return
  if(code=='Escape'||code=='KeyP')return session()
  if(code=='KeyC')return $('camera').click()
  if(code=='KeyM')return locations()
@@ -176,11 +176,22 @@ surface.onlostpointercapture=surface.onpointercancel=surface.onpointerup=e=>{
  if(e.pointerId!==looking?.id)return
  looking=null;g.keys.delete('KeyZ');g.keys.delete('KeyX')
 }
-function suspend(){
+function clearInput(){
  for(const pointerId of touches.keys())release({pointerId})
- looking=null;g.keys.clear()
+ looking=null;g.keys.clear();g.look=0
+}
+function suspend(){
+ clearInput()
  if(g.running&&!modal.open)session()
 }
+function orient(){
+ clearInput()
+ $('hud').inert=portrait.matches
+ if(modal.open)modal.inert=portrait.matches
+ dirty=true
+}
+portrait.addEventListener('change',orient)
+orient()
 addEventListener('blur',suspend)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()})
 $('touch').oncontextmenu=e=>e.preventDefault()
@@ -189,8 +200,8 @@ addEventListener('resize',()=>dirty=true)
 let last=performance.now()
 function frame(now){
  let dt=min(.2,(now-last)/1000);last=now
- if(gain){gain.gain.setTargetAtTime(muted||modal.open||!g.running?0:.026,ctx.currentTime,.05);engine.frequency.value=39+abs(g.v)*4}
- if(!modal.open&&(g.running||dirty)){
+ if(gain){gain.gain.setTargetAtTime(muted||portrait.matches||modal.open||!g.running?0:.026,ctx.currentTime,.05);engine.frequency.value=39+abs(g.v)*4}
+ if(!portrait.matches&&!modal.open&&(g.running||dirty)){
   for(let rem=dt;rem>0;rem-=.02)drive.tick(min(rem,.02))
   world.render(g,dt);update();dirty=false
   $('load').hidden=true;$('hud').hidden=false

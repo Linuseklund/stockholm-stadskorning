@@ -5,6 +5,7 @@
   "description": "Öva på trafikregler i Stockholms innerstad och få återkoppling på din körning.",
   "lang": "sv",
   "display": "standalone",
+  "orientation": "landscape",
   "background_color": "#102131",
   "theme_color": "#102131",
   "start_url": "/",

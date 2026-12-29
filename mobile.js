@@ -41,3 +41,25 @@ export function attachInstaller(){
   await prompt.prompt()
  }
 }
+
+export const portrait=matchMedia('(orientation: portrait) and (any-pointer: coarse)')
+async function lockLandscape(){
+ try{await screen.orientation?.lock?.('landscape')}catch{
+  // iOS and in-browser sessions may require physical rotation instead.
+ }
+}
+if(standalone())lockLandscape()
+const fullscreen=document.getElementById('landscape')
+if(document.fullscreenEnabled && screen.orientation?.lock){
+ fullscreen.hidden=false
+ fullscreen.onclick=async()=>{
+  try{
+   if(!document.fullscreenElement)await document.documentElement.requestFullscreen()
+   await lockLandscape()
+  }catch{
+   document.getElementById('orientationHint').textContent='Vrid mobilen med rotationslåset avstängt för att fortsätta.'
+  }
+  fullscreen.hidden=!!document.fullscreenElement
+ }
+ document.addEventListener('fullscreenchange',()=>fullscreen.hidden=!!document.fullscreenElement)
+}
