@@ -1,5 +1,13 @@
 # Stadskörning i Stockholm
 
+## Installera på mobilen
+
+Öppna den publicerade adressen i Safari på iPhone eller Chrome på Android. På iPhone väljer du Dela → Lägg till på hemskärmen. På Android använder du Installera app eller Lägg till på startskärmen i menyn. Öppna appen från hemskärmen med nätverk första gången och vänta tills Inställningar visar ”Klar för offlinekörning”. Om du rensar webbläsarens lagring behöver du ansluta igen.
+
+Styr med de stora pilarna, blinka med de små gröna pilarna och håll in Gas eller Broms. Svep åt sidan på vägen och håll kvar för att se korsande trafik. Du kan köra i både stående och liggande läge.
+
+## Fristående fil för dator
+
 Öppna filen Stockholm.html i en aktuell webbläsare med WebGL 2. Den fungerar utan nätverk. Vid start står bilen på Fleminggatan, strax före ett obevakat övergångsställe. Håll in mellanslag för att vänta medan fotgängaren går över. När personen har passerat kan du släppa bromsen och gasa.
 
 | Kommando | Funktion |
@@ -30,3 +38,5 @@ Körbanans bredd, vissa skyltpositioner och vägmarkeringar beräknas från väg
 Kör npm ci med Node.js 22.12 eller senare, sedan npm run dev. npm test kör simuleringstester. npm run portable skapar en fristående version i dist/Stockholm.html med alla resurser inbäddade.
 
 För ett nytt kartutdrag, spara Stockholm.osm.pbf från BBBike som raw/stockholm.pbf och kör extract.py med Python, osmium och shapely. Kontrollera strandlinjer och startplatser manuellt vid uppdateringar av underlaget.
+
+Kör npm run build för att bygga webbappen inklusive service worker. Kör node mobile-test.mjs efter bygget med Playwright Chromium installerat, eller ange sökvägen via CHROMIUM.

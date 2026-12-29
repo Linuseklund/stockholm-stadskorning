@@ -1,6 +1,12 @@
 <!doctype html>
 <html lang="sv">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><title>Stadskörning · Stockholm</title><link rel="icon" href="data:,"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Stadskörning · Stockholm</title><meta name="theme-color" content="#102131">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stadskörning">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon-180.png"></head>
 <body>
 <canvas id="view"></canvas>
 <div id="load"><div></div>Laddar Stockholm…</div>
@@ -25,8 +31,18 @@
  <em></em><span><kbd>R</kbd> Återställ</span>
 </button>
 <div id="touch">
- <div><button data-key="KeyQ">Q</button><button data-key="KeyE">E</button><button id="restore" data-icon="reset"></button></div>
- <div><button data-key="ArrowLeft" data-icon="arrow"></button><button data-key="ArrowRight" data-icon="arrow"></button><button data-key="Space">Broms</button><button data-key="ArrowDown" data-icon="arrow"></button><button data-key="ArrowUp" data-icon="arrow"></button></div>
+ <div class="turns">
+  <button data-key="KeyQ" aria-label="Blinka vänster" data-icon="arrow"></button>
+  <button data-key="KeyE" aria-label="Blinka höger" data-icon="arrow"></button>
+  <button id="restore" data-icon="reset" aria-label="Tillbaka på vägen"></button>
+ </div>
+ <div class="drive">
+  <button data-key="ArrowLeft" aria-label="Styr vänster" data-icon="arrow"></button>
+  <button data-key="ArrowRight" aria-label="Styr höger" data-icon="arrow"></button>
+  <button data-key="ArrowDown" aria-label="Backa">Back</button>
+  <button data-key="Space">Broms</button>
+  <button data-key="ArrowUp">Gas</button>
+ </div>
 </div>
 <div id="credit">© OpenStreetMap-bidragsgivare</div>
 </main>

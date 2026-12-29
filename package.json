@@ -5,8 +5,8 @@
   "scripts": {
     "test": "node test.mjs",
     "dev": "vite",
-    "build": "vite build",
-    "portable": "vite build && node portable.mjs"
+    "build": "vite build && node pwa.mjs",
+    "portable": "npm run build && node portable.mjs"
   },
   "keywords": [],
   "author": "",

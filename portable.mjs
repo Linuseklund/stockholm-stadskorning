@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 const read=p=>fs.readFileSync(p,'utf8')
-let html=read('dist/index.html')
+let html=read('dist/index.html').replace(/<link rel="(manifest|apple-touch-icon|icon)"[^>]*>/g,'')
 const data=read('public/city.json').replaceAll('<','\\u003c')
 html=html.replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/,(_,path)=>{
  let css=read('dist'+path).replace(/\/assets\/[\w.-]+\.woff2/g,url=>'data:font/woff2;base64,'+fs.readFileSync('dist'+url).toString('base64'))

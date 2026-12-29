@@ -1,3 +1,4 @@
+import {installSection,attachInstaller} from './mobile.js'
 import '@fontsource-variable/inter'
 import './style.css'
 import {prepare,starts,district,near,round,abs,min,max,hypot} from './city.js'
@@ -82,9 +83,10 @@ function session(){
  $('new').onclick=()=>{drive.restart();close();toast('Nytt körpass','','reset')}
 }
 function settings(){
- open('Inställningar', '<label class="row">Visa övningsråd<input type="checkbox" id="advice" '+(!quiet?'checked':'')+'></label><label class="row">Visa tangenttips<input type="checkbox" id="hints" '+(!$('help').hidden?'checked':'')+'></label><h3>Kontroller</h3>'+
+ open('Inställningar', installSection()+'<label class="row">Visa övningsråd<input type="checkbox" id="advice" '+(!quiet?'checked':'')+'></label><label class="row">Visa tangenttips<input type="checkbox" id="hints" '+(!$('help').hidden?'checked':'')+'></label><div class="touchGuide"><h3>Kör med två tummar</h3><small>Styr med pilarna till vänster och håll inne Gas till höger. De små gröna pilarna slår på och av blinkers. Stanna med Broms innan du backar. Dra på vägen för att titta åt sidan, släpp för att titta framåt.</small></div><h3>Tangentbord</h3>'+
  [['Kör och styr','W A S D / piltangenter'],['Bromsa till stopp','Mellanslag'],['Backa från stillastående','S / ↓'],['Blinka vänster / höger','Q / E'],['Titta vänster / höger / bakåt','Z / X / B'],['Byt kamera','C'],['Karta och startplats','M'],['Tillbaka på vägen','R'],['Paus och anmärkningar','Esc / P']].map(([a,b])=>'<div class="row">'+a+'<span>'+b+'</span></div>').join('')+
  '<h3>Så fungerar bedömningen</h3><small>Simulatorn kontrollerar hastighet där gränsen är känd, rött ljus, stopplikt, enkelriktning, kollisioner och vissa situationer med väjningsplikt, även vid övergångsställen. Håll in bromsen för att låta tiden gå medan bilen står still. Blinkers och placering ger övningsråd. Anmärkningarna följer simuleringen och motsvarar ingen officiell bedömning.</small><h3>Om kartan</h3><small>Gator och hus bygger på <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bidragsgivare, ODbL</a> via BBBike. <a id="download" href="/city.json" download="Stockholm-ODbL.json">Hämta kartdata</a>. Hastighetsskyltar och förbud mot infart placeras utifrån vägdata. Skyltar kan saknas eller vara felplacerade. Signalfaser, trafik, byggnaders utseende och körfält är simulerade. Broar och korsningar är förenklade, tunnlar utelämnade. Följ alltid skyltningen på plats.</small>'+btn('ok','Tillbaka till körningen'))
+ attachInstaller()
  if(window.STOCKHOLM_DATA)$('download').onclick=e=>{
   let url=URL.createObjectURL(new Blob([JSON.stringify(window.STOCKHOLM_DATA)],{type:'application/json'}))
   e.currentTarget.href=url;setTimeout(()=>URL.revokeObjectURL(url),2000)
@@ -143,11 +145,46 @@ addEventListener('keydown',e=>{
  if(!e.repeat)press(e.code)
 })
 addEventListener('keyup',e=>g.keys.delete(e.code))
-for(let b of document.querySelectorAll('[data-key]')){
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(b.dataset.key)}
- b.onlostpointercapture=()=>g.keys.delete(b.dataset.key)
+const touches=new Map()
+function release(event){
+ const b=touches.get(event.pointerId)
+ if(!b)return
+ touches.delete(event.pointerId)
+ if(![...touches.values()].includes(b)){
+  b.classList.remove('held')
+  g.keys.delete(b.dataset.key)
+ }
 }
-addEventListener('blur',()=>{g.keys.clear();if(g.running&&!modal.open)session()})
+for(let b of document.querySelectorAll('[data-key]')){
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touches.set(e.pointerId,b);b.classList.add('held');press(b.dataset.key)}
+ b.onlostpointercapture=b.onpointerup=b.onpointercancel=release
+}
+let looking=null
+const surface=$('view')
+surface.onpointerdown=e=>{
+ if(e.pointerType=='mouse'||looking)return
+ surface.setPointerCapture(e.pointerId)
+ looking={id:e.pointerId,x:e.clientX}
+}
+surface.onpointermove=e=>{
+ if(e.pointerId!==looking?.id)return
+ const dx=e.clientX-looking.x
+ g.keys.delete('KeyZ');g.keys.delete('KeyX')
+ if(abs(dx)>30)press(dx<0?'KeyZ':'KeyX')
+}
+surface.onlostpointercapture=surface.onpointercancel=surface.onpointerup=e=>{
+ if(e.pointerId!==looking?.id)return
+ looking=null;g.keys.delete('KeyZ');g.keys.delete('KeyX')
+}
+function suspend(){
+ for(const pointerId of touches.keys())release({pointerId})
+ looking=null;g.keys.clear()
+ if(g.running&&!modal.open)session()
+}
+addEventListener('blur',suspend)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()})
+$('touch').oncontextmenu=e=>e.preventDefault()
+
 addEventListener('resize',()=>dirty=true)
 let last=performance.now()
 function frame(now){

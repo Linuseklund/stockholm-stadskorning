@@ -24,9 +24,11 @@ function batch(material){
 export function createWorld(city,dom){
  const renderer=new T.WebGLRenderer({canvas:dom,antialias:true,powerPreference:'high-performance'})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.075,650)
+ const mobile=matchMedia('(pointer:coarse)').matches
+ let low=false
  function resize(){
   let w=innerWidth,h=innerHeight
-  renderer.setPixelRatio(min(devicePixelRatio,1.65,Math.sqrt(2350000/(w*h))))
+  renderer.setPixelRatio(min(devicePixelRatio,mobile?1.5:1.65,Math.sqrt((low?445000:mobile?900000:2350000)/(w*h))))
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?74:58;camera.updateProjectionMatrix()
  }
  resize();addEventListener('resize',resize)
@@ -143,7 +145,7 @@ export function createWorld(city,dom){
    base.material.map.dispose();base.material.dispose()
   }}
  }
- let last='',yaw=0,slow=0,low=false
+ let last='',yaw=0,slow=0
  function render(state,dt){
   if(state.running&&!low){
    slow+=dt>.065?1:-.2;slow=max(0,slow)
@@ -178,7 +180,7 @@ export function createWorld(city,dom){
   hero.userData.blink.forEach((m,i)=>m.color.set(state.signal==i*2-1&&elapsed%.8<.42?'#ffc321':'#631121'))
   let diff=Math.atan2(sin(a-yaw),cos(a-yaw))
   yaw=state.teleport||cam==1?a:yaw+diff*min(1,dt*9);state.teleport=false
-  let angle=yaw+look,dist=cam==1?-.22:cam==2?10:innerHeight>innerWidth?8.75:7.9
+  let angle=yaw+look,dist=cam==1?-.22:cam==2?10:innerHeight>innerWidth?9.5:7.9
   let height=cam==1?1.39:cam==2?8:3.55,pitch=cam==1?.04:cam==2?.505:.176
   camera.position.set(x-sin(angle)*dist-(cam==1?.31*cos(a):0),height,z+cos(angle)*dist-(cam==1?.31*sin(a):0))
   camera.rotation.order='YXZ';camera.rotation.set(-pitch,-angle,0)

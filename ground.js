@@ -13,7 +13,7 @@ function patterns(){
 }
 export function ground(c,detail){
  if(!asphalt)patterns()
- let S=detail?2048:384,q=S/TILE,g=canvas(S)
+ let S=detail?(matchMedia('(pointer:coarse)').matches?1024:2048):384,q=S/TILE,g=canvas(S)
  g.scale(q,q);g.translate(-c.i*TILE,-c.j*TILE)
  function pattern(p){p.setTransform(new DOMMatrix().scale(.068));return p}
  g.fillStyle=detail?pattern(paving):'#bdb9ac';g.fillRect(c.i*TILE,c.j*TILE,TILE,TILE)
